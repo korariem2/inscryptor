@@ -160,20 +160,38 @@ Test(sigil, bifurcated_strike_hits_both_diagonals)
     cr_assert(log_has(&b, "Lane 2 Mantis attacked Lane 3 Grizzly for 1 damage!"));
 }
 
-Test(sigil, bifurcated_strike_on_the_edge_hits_once)
+static void edge_strike(int lane, int diagonal)
 {
     struct battle b;
 
     ready(&b);
-    put_player(&b, "mantis", 0);
+    put_player(&b, "mantis", lane);
+    put_host(&b, "grizzly", lane);
+    put_host(&b, "grizzly", diagonal);
     battle_ring_bell(&b, 0);
-    cr_assert_eq(b.scale, 1);
-    put_player(&b, "mantis", 3);
-    b.player_row[0].present = 0;
-    b.scale = 0;
-    b.phase = PHASE_PLAYER_TURN;
+    cr_assert_eq(b.host_row[lane].health, 6, "lane in front was hit");
+    cr_assert_eq(b.host_row[diagonal].health, 5);
+    cr_assert_eq(b.scale, 0);
+}
+
+Test(sigil, bifurcated_strike_on_the_edge_hits_once)
+{
+    edge_strike(0, 1);
+    edge_strike(3, 2);
+}
+
+Test(sigil, bifurcated_strike_stops_when_the_first_hit_wins)
+{
+    struct battle b;
+
+    ready(&b);
+    b.scale = 4;
+    put_player(&b, "mantis", 1);
     battle_ring_bell(&b, 0);
-    cr_assert_eq(b.scale, 1);
+    cr_assert_eq(b.scale, 5);
+    cr_assert_eq(b.winner, WINNER_PLAYER);
+    cr_assert_not(log_has(&b,
+        "Lane 2 Mantis attacked the host for 1 damage! Scale: 6"));
 }
 
 Test(sigil, player_fledgling_evolves_on_next_player_turn)
@@ -204,6 +222,25 @@ Test(sigil, host_fledgling_evolves_on_next_host_turn)
     battle_ring_bell(&b, 0);
     cr_assert_str_eq(b.host_row[0].card.id, "wolf");
     cr_assert_str_eq(b.host_row[1].card.id, "wolf_cub");
+    battle_host_end_turn(&b);
+    battle_draw(&b, DECK_SIDE, 0);
+    battle_ring_bell(&b, 0);
+    cr_assert_str_eq(b.host_row[1].card.id, "wolf");
+    cr_assert_eq(b.host_row[1].health, 2);
+}
+
+Test(sigil, missing_evolution_is_logged)
+{
+    struct battle b;
+
+    ready(&b);
+    put_player(&b, "wolf_cub", 0);
+    strcpy(b.player_row[0].card.evolves_into, "ghost");
+    battle_ring_bell(&b, 0);
+    battle_host_end_turn(&b);
+    cr_assert_str_eq(b.player_row[0].card.id, "wolf_cub");
+    cr_assert(log_has(&b, "Lane 1 Wolf Cub cannot evolve: unknown card "
+        "\"ghost\"."));
 }
 
 Test(scale, player_wins_at_five_at_once)

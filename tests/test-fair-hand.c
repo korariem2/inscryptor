@@ -27,6 +27,7 @@ Test(fair_hand, squirrel_plus_three_in_deck_order)
     cr_assert_eq(b.hand_count, 4);
     cr_assert_str_eq(b.hand[0].id, "squirrel");
     cr_assert_str_eq(b.hand[1].id, "stoat");
+    cr_assert_str_eq(b.hand[2].id, "wolf");
     cr_assert_str_eq(b.hand[3].id, "grizzly");
     cr_assert_eq(b.side_count, SIDE_DECK_SIZE - 1);
     cr_assert_eq(b.main_count, 1);
