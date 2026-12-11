@@ -110,3 +110,27 @@ Test(item, items_are_used_on_the_player_turn)
     cr_assert(log_has(&b,
         "Player used Pliers: 1 damage to the host. Scale: 1 [override]"));
 }
+
+Test(item, scissors_need_a_real_lane)
+{
+    struct battle b;
+
+    ready_with(&b, ITEM_SCISSORS);
+    cr_assert_eq(battle_use_item(&b, ITEM_SCISSORS, -1, 1).status,
+        MOVE_ERROR);
+    cr_assert_eq(battle_use_item(&b, ITEM_SCISSORS, LANE_COUNT, 1).status,
+        MOVE_ERROR);
+    cr_assert_eq(b.item_count, 1);
+}
+
+Test(item, squirrel_bottle_with_a_full_hand)
+{
+    struct battle b;
+
+    ready_with(&b, ITEM_SQUIRREL_BOTTLE);
+    b.hand_count = HAND_MAX;
+    cr_assert_eq(battle_use_item(&b, ITEM_SQUIRREL_BOTTLE, 0, 1).status,
+        MOVE_ERROR);
+    cr_assert_eq(b.item_count, 1);
+    cr_assert_eq(b.hand_count, HAND_MAX);
+}

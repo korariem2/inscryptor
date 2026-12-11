@@ -18,8 +18,12 @@ static void evolve_row(struct battle *b, struct unit *row)
             || row[lane].placed_turn >= b->turn)
             continue;
         evolved = card_db_find(b->db, row[lane].card.evolves_into);
-        if (evolved == NULL)
+        if (evolved == NULL) {
+            battle_log_add(&b->log, "Lane %d %s cannot evolve: unknown card "
+                "\"%s\".", lane + 1, row[lane].card.name,
+                row[lane].card.evolves_into);
             continue;
+        }
         battle_log_add(&b->log, "Lane %d %s evolved into %s.", lane + 1,
             row[lane].card.name, evolved->name);
         unit_set(&row[lane], evolved, b->turn);
