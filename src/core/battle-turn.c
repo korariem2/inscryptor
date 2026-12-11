@@ -8,8 +8,9 @@
 #include <string.h>
 #include "battle-rules.h"
 
-static void evolve_row(struct battle *b, struct unit *row)
+static void evolve_row(struct battle *b, int side)
 {
+    struct unit *row = side == PLAYER_SIDE ? b->player_row : b->host_row;
     const struct card *evolved;
 
     for (int lane = 0; lane < LANE_COUNT; lane++) {
@@ -19,13 +20,13 @@ static void evolve_row(struct battle *b, struct unit *row)
             continue;
         evolved = card_db_find(b->db, row[lane].card.evolves_into);
         if (evolved == NULL) {
-            battle_log_add(&b->log, "Lane %d %s cannot evolve: unknown card "
-                "\"%s\".", lane + 1, row[lane].card.name,
-                row[lane].card.evolves_into);
+            battle_log_add(&b->log, "Lane %d %s (%s) cannot evolve: unknown "
+                "card \"%s\".", lane + 1, row[lane].card.name,
+                side_name(side), row[lane].card.evolves_into);
             continue;
         }
-        battle_log_add(&b->log, "Lane %d %s evolved into %s.", lane + 1,
-            row[lane].card.name, evolved->name);
+        battle_log_add(&b->log, "Lane %d %s (%s) evolved into %s.", lane + 1,
+            row[lane].card.name, side_name(side), evolved->name);
         unit_set(&row[lane], evolved, b->turn);
     }
 }
@@ -38,7 +39,7 @@ static void advance_queue(struct battle *b)
         b->host_row[lane] = b->host_queue[lane];
         b->host_row[lane].placed_turn = b->turn;
         memset(&b->host_queue[lane], 0, sizeof(struct unit));
-        battle_log_add(&b->log, "Lane %d %s moved up from the queue.",
+        battle_log_add(&b->log, "Lane %d %s (host) moved up from the queue.",
             lane + 1, b->host_row[lane].card.name);
     }
 }
@@ -87,7 +88,7 @@ void battle_start_player_turn(struct battle *b)
     b->phase = PHASE_PLAYER_TURN;
     b->has_drawn = 0;
     battle_log_add(&b->log, "Turn %d: the player's turn.", b->turn);
-    evolve_row(b, b->player_row);
+    evolve_row(b, PLAYER_SIDE);
     if (b->main_count == 0 && b->side_count == 0) {
         starve(b);
         b->has_drawn = 1;
@@ -104,7 +105,7 @@ void battle_start_host_turn(struct battle *b)
     }
     b->phase = PHASE_HOST_TURN;
     battle_log_add(&b->log, "Host's turn.");
-    evolve_row(b, b->host_row);
+    evolve_row(b, HOST_SIDE);
     advance_queue(b);
 }
 

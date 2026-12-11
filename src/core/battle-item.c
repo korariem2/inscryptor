@@ -47,7 +47,7 @@ static void apply_item(struct battle *b, enum item item, int lane)
         battle_note(b, "Player used Squirrel Bottle: a Squirrel joins the "
             "hand.");
     } else {
-        battle_note(b, "Player used Scissors on Lane %d %s.", lane + 1,
+        battle_note(b, "Player used Scissors on Lane %d %s (host).", lane + 1,
             b->host_row[lane].card.name);
         unit_die(b, HOST_SIDE, lane);
     }
@@ -63,6 +63,10 @@ struct move_result battle_use_item(struct battle *b, enum item item,
         return result;
     if (b->phase != PHASE_PLAYER_TURN && rule_broken(b, force, &result,
         "Items are used during the player's turn."))
+        return result;
+    if (item == ITEM_HOURGLASS && b->skip_host_turn && rule_broken(b, force,
+        &result, "An Hourglass is already active: the host skips only one "
+        "turn."))
         return result;
     slot = item_slot(b, item);
     memmove(&b->items[slot], &b->items[slot + 1],

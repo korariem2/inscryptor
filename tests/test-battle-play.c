@@ -42,8 +42,8 @@ Test(play, one_blood_from_one_sacrifice_in_the_same_lane)
     cr_assert_eq(battle_play(&b, 0, 0, 1u << 0, 0).status, MOVE_DONE);
     cr_assert_str_eq(b.player_row[0].card.id, "stoat");
     cr_assert_eq(b.bones, 1);
-    cr_assert(log_has(&b, "Player sacrificed Lane 1 Squirrel."));
-    cr_assert(log_has(&b, "Lane 1 Squirrel died. Bones: 1"));
+    cr_assert(log_has(&b, "Player sacrificed Lane 1 Squirrel (player)."));
+    cr_assert(log_has(&b, "Lane 1 Squirrel (player) died. Bones: 1"));
     cr_assert(log_has(&b, "Player played Stoat in lane 1."));
 }
 
@@ -95,7 +95,7 @@ Test(play, many_lives_survives_and_keeps_its_lane)
     cr_assert_eq(battle_play(&b, 0, 0, 1u << 2, 0).status, MOVE_DONE);
     cr_assert_str_eq(b.player_row[2].card.id, "cat");
     cr_assert_eq(b.bones, 0);
-    cr_assert(log_has(&b, "Lane 3 Cat survives the sacrifice (Many Lives)."));
+    cr_assert(log_has(&b, "Lane 3 Cat (player) survives the sacrifice (Many Lives)."));
 }
 
 Test(play, sacrificing_an_empty_lane_is_an_error)
@@ -141,5 +141,5 @@ Test(play, bone_king_gives_four_bones)
     put_player(&b, "bone_hound", 0);
     cr_assert_eq(battle_play(&b, 0, 0, 1u << 0, 0).status, MOVE_DONE);
     cr_assert_eq(b.bones, 4);
-    cr_assert(log_has(&b, "Lane 1 Bone Hound died. Bones: 4"));
+    cr_assert(log_has(&b, "Lane 1 Bone Hound (player) died. Bones: 4"));
 }

@@ -143,7 +143,7 @@ Test(turns, queue_moves_up_only_into_empty_lanes)
     battle_draw(&b, DECK_SIDE, 0);
     cr_assert_eq(battle_ring_bell(&b, 0).status, MOVE_DONE);
     cr_assert_eq(b.phase, PHASE_HOST_TURN);
-    cr_assert(log_has(&b, "Lane 1 Stoat moved up from the queue."));
+    cr_assert(log_has(&b, "Lane 1 Stoat (host) moved up from the queue."));
     cr_assert_str_eq(b.host_row[0].card.id, "stoat");
     cr_assert_not(b.host_queue[0].present);
     cr_assert_str_eq(b.host_row[1].card.id, "grizzly");

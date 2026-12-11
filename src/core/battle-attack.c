@@ -19,10 +19,10 @@ void unit_die(struct battle *b, int side, int lane)
 
     if (side == PLAYER_SIDE) {
         b->bones += (unit->card.sigils & SIGIL_BONE_KING) ? 4 : 1;
-        battle_log_add(&b->log, "Lane %d %s died. Bones: %d", lane + 1,
-            unit->card.name, b->bones);
+        battle_log_add(&b->log, "Lane %d %s (player) died. Bones: %d",
+            lane + 1, unit->card.name, b->bones);
     } else
-        battle_log_add(&b->log, "Lane %d %s died.", lane + 1,
+        battle_log_add(&b->log, "Lane %d %s (host) died.", lane + 1,
             unit->card.name);
     memset(unit, 0, sizeof(*unit));
 }
@@ -44,10 +44,9 @@ static void hit_scale(struct battle *b, int side, int lane)
     int amount = side == PLAYER_SIDE ?
         attacker->card.attack : -attacker->card.attack;
 
-    battle_log_add(&b->log, "Lane %d %s attacked the %s for %d damage! "
-        "Scale: %d", lane + 1, attacker->card.name,
-        side == PLAYER_SIDE ? "host" : "player", attacker->card.attack,
-        b->scale + amount);
+    battle_log_add(&b->log, "Lane %d %s (%s) attacked the %s for %d "
+        "damage! Scale: %d", lane + 1, attacker->card.name, side_name(side),
+        side_name(!side), attacker->card.attack, b->scale + amount);
     battle_scale_add(b, amount);
 }
 
@@ -56,8 +55,9 @@ static void hit_card(struct battle *b, int side, int lane, int target)
     const struct unit *attacker = &row_of(b, side)[lane];
     struct unit *defender = &row_of(b, !side)[target];
 
-    battle_log_add(&b->log, "Lane %d %s attacked Lane %d %s for %d damage!",
-        lane + 1, attacker->card.name, target + 1, defender->card.name,
+    battle_log_add(&b->log, "Lane %d %s (%s) attacked Lane %d %s (%s) for "
+        "%d damage!", lane + 1, attacker->card.name, side_name(side),
+        target + 1, defender->card.name, side_name(!side),
         attacker->card.attack);
     defender->health -= attacker->card.attack;
     if (defender->health <= 0

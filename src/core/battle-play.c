@@ -185,10 +185,10 @@ static void sacrifice_all(struct battle *b, unsigned int sacrifices)
         unit = &b->player_row[i];
         if (!(sacrifices & (1u << i)))
             continue;
-        battle_log_add(&b->log, "Player sacrificed Lane %d %s.", i + 1,
+        battle_log_add(&b->log, "Player sacrificed Lane %d %s (player).", i + 1,
             unit->card.name);
         if (unit->card.sigils & SIGIL_MANY_LIVES)
-            battle_log_add(&b->log, "Lane %d %s survives the sacrifice "
+            battle_log_add(&b->log, "Lane %d %s (player) survives the sacrifice "
                 "(Many Lives).", i + 1, unit->card.name);
         else
             unit_die(b, PLAYER_SIDE, i);

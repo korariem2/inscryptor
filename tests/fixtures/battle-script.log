@@ -5,37 +5,37 @@ Host setup done.
 Turn 1: the player's turn.
 Player drew Wolf Cub from the main deck.
 Player played Squirrel in lane 2.
-Player sacrificed Lane 2 Squirrel.
-Lane 2 Squirrel died. Bones: 1
+Player sacrificed Lane 2 Squirrel (player).
+Lane 2 Squirrel (player) died. Bones: 1
 Player played Sparrow in lane 2.
 Player rang the bell.
-Lane 2 Sparrow attacked the host for 1 damage! Scale: 1
+Lane 2 Sparrow (player) attacked the host for 1 damage! Scale: 1
 Host's turn.
-Lane 3 Stoat moved up from the queue.
+Lane 3 Stoat (host) moved up from the queue.
 Host's cards attack.
-Lane 1 Bullfrog attacked the player for 1 damage! Scale: 0
-Lane 3 Stoat attacked the player for 1 damage! Scale: -1
+Lane 1 Bullfrog (host) attacked the player for 1 damage! Scale: 0
+Lane 3 Stoat (host) attacked the player for 1 damage! Scale: -1
 Turn 2: the player's turn.
 Player drew Squirrel from the side deck.
 Player played Squirrel in lane 1.
-Player sacrificed Lane 1 Squirrel.
-Lane 1 Squirrel died. Bones: 2
+Player sacrificed Lane 1 Squirrel (player).
+Lane 1 Squirrel (player) died. Bones: 2
 Player played Wolf Cub in lane 4.
 Player used Pliers: 1 damage to the host. Scale: 0
 Player played Stoat in lane 3. [override]
 Player rang the bell.
-Lane 2 Sparrow attacked the host for 1 damage! Scale: 1
-Lane 3 Stoat attacked Lane 3 Stoat for 1 damage!
-Lane 4 Wolf Cub attacked the host for 1 damage! Scale: 2
+Lane 2 Sparrow (player) attacked the host for 1 damage! Scale: 1
+Lane 3 Stoat (player) attacked Lane 3 Stoat (host) for 1 damage!
+Lane 4 Wolf Cub (player) attacked the host for 1 damage! Scale: 2
 Host's turn.
 Host's cards attack.
-Lane 1 Bullfrog attacked the player for 1 damage! Scale: 1
-Lane 3 Stoat attacked Lane 3 Stoat for 1 damage!
+Lane 1 Bullfrog (host) attacked the player for 1 damage! Scale: 1
+Lane 3 Stoat (host) attacked Lane 3 Stoat (player) for 1 damage!
 Turn 3: the player's turn.
-Lane 4 Wolf Cub evolved into Wolf.
+Lane 4 Wolf Cub (player) evolved into Wolf.
 Player drew Coyote from the main deck.
 Player rang the bell.
-Lane 2 Sparrow attacked the host for 1 damage! Scale: 2
-Lane 3 Stoat attacked Lane 3 Stoat for 1 damage!
-Lane 4 Wolf attacked the host for 3 damage! Scale: 5
+Lane 2 Sparrow (player) attacked the host for 1 damage! Scale: 2
+Lane 3 Stoat (player) attacked Lane 3 Stoat (host) for 1 damage!
+Lane 4 Wolf (player) attacked the host for 3 damage! Scale: 5
 The scale tipped to 5: the player wins!
