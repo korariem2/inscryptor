@@ -19,28 +19,33 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Board**: 4 lanes per side. The host side also has a queue row, one slot per lane, in front of nothing.
 - **Decks**: the player has a main deck and a side deck of 10 Squirrels (0 cost, 0 ATK, 1 HP).
 - **Fair hand**: the opening hand is 1 Squirrel from the side deck + 3 cards from the main deck. It is guaranteed to hold at least one playable card if the main deck has one. Playable means it costs 1 blood or nothing; bone-cost cards do not count (bones start at 0).
-- **Player turn**: draw 1 card from the main deck or the side deck (player's choice), play cards, ring the bell. The player's cards then attack, lane 1 to lane 4.
+- **Battle start**: the host setup phase comes first: the host places cards in the queue or the front row. Then the player's first turn.
+- **Player turn**: draw 1 card from the main deck or the side deck (player's choice), on every turn including the first; play cards; ring the bell. The player's cards then attack, lane 1 to lane 4.
+- **Draws**: the app keeps the main deck shuffled and picks the drawn card; the host hands over the physical card it names. Drawing from an empty deck is refused.
+- **Starvation**: at the start of a player turn where both decks are empty, there is no draw; a Starvation card (built into the app, never in stock) appears on the host side: in the queue of the first lane with a free queue slot, else in the first free front slot, else nowhere. The first one is 1 ATK / 1 HP, each next one has +1 ATK.
 - **Host turn**: queued cards move into the front row when their lane is empty; the host places new cards into the queue or the front row (by hand, no cost paid); the host's cards attack, lane 1 to lane 4.
-- **Costs**: blood is paid by sacrificing cards of your own on the board (1 card = 1 blood); it is never stored. Bones are gained when one of your cards dies (1 per card) and kept for the whole battle.
-- **Attacks**: a card deals its ATK to the opposing card in its lane; if the lane is empty, the damage goes to the scale. Extra damage beyond a card's HP is lost. A card at 0 HP dies.
-- **Scale**: one shared balance starting at 0. The battle ends when it tips 5 or more toward one side; that side loses.
+- **Costs**: blood is paid by sacrificing cards of your own on the board (1 card = 1 blood); it is never stored. The new card may go in a sacrificed card's lane. Bones are gained when one of the player's cards dies (1 per card) and kept for the whole battle. Host cards cost nothing and give no bones.
+- **Attacks**: a card deals its ATK to the opposing card in its lane; if the lane is empty, the damage goes to the scale. Extra damage beyond a card's HP is lost. A card at 0 HP dies. A 0-ATK card does not attack.
+- **Scale**: one shared balance starting at 0. The battle ends the moment it tips 5 or more toward one side (remaining attacks are skipped); that side loses.
 - **Lives**: a run starts with 2 lives. Losing a battle costs 1 life. 0 lives ends the run.
-- **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off.
+- **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off (moves then apply without a warning). An overridden move's log line ends with `[override]`.
+  - Warnings (overridable): not enough blood or bones, more sacrifices than needed, playing before drawing, drawing twice in a turn, acting out of turn.
+  - Errors (never applied, even with override): bad lane or hand position, target lane occupied, drawing from an empty deck, using an item not held, holding a 4th item, any move after the battle ended.
 - **Battle log**: every resolved action prints a line, e.g. `Lane 4 Stoat attacked Lane 4 Cat for 2 damage!`.
 
 ### Sigils (proof of concept, these 8 only)
 - **Airborne**: attacks the scale directly, ignoring the opposing card, unless that card has Mighty Leap.
-- **Mighty Leap**: blocks Airborne attacks.
-- **Touch of Death**: kills any card it damages.
-- **Fledgling**: after surviving one of its owner's turns on the board, becomes its evolved form (defined in the card data).
-- **Bifurcated Strike**: attacks the two diagonal lanes instead of the lane in front.
+- **Mighty Leap**: blocks Airborne attacks: the Airborne attacker hits this card instead.
+- **Touch of Death**: kills any card it deals damage to.
+- **Fledgling**: at the start of its owner's next turn after the one it was placed in (host: front row only), becomes its evolved form (defined in the card data) with that card's full stats.
+- **Bifurcated Strike**: attacks the two diagonal lanes instead of the lane in front (only one in lane 1 or 4).
 - **Worthy Sacrifice**: counts as 3 blood when sacrificed.
-- **Many Lives**: does not die when sacrificed.
+- **Many Lives**: does not die when sacrificed (its lane stays occupied).
 - **Bone King**: gives 4 bones instead of 1 when it dies.
 
 ### Items (proof of concept, these 4 only; the player holds 3 at most)
 - **Pliers**: deal 1 damage to the scale, against the host.
-- **Hourglass**: the host skips their next turn.
+- **Hourglass**: the host skips their next turn entirely (no queue move, no placement, no attack).
 - **Squirrel Bottle**: add a Squirrel to the player's hand.
 - **Scissors**: destroy one host card.
 
@@ -163,7 +168,6 @@ Do not build or suggest these unless asked:
 - Campfire: exact odds of destroying the card on each repeat. (Step 5)
 - Duplicate: how many teeth as compensation. (Step 5)
 - Items event: are the 3 offered items random among the 4? (Step 5)
-- Does the player draw a card on their very first turn, on top of the fair hand? (Step 2)
 
 ## Decisions taken
 - 11/12: Versus mode dropped from the prototype: it needs server and multiplayer work. (origin: host, review of the first CLAUDE.md)
@@ -172,4 +176,6 @@ Do not build or suggest these unless asked:
 - 11/12: Cards are capped by stock availability; an unavailable card simply does not appear. (origin: host)
 - 11/12: Base cards come from a seed `data/cards.json` written by the agent and reviewed by the host. (origin: host, question 13)
 - 11/12: Cut order if late: Stock, Events, Decks; Battles never. (origin: host)
+- 11/12: Battle rules for Step 2: draw on turn 1, the app picks drawn cards, host setup phase, Starvation card when both decks are empty. (origin: host, Step 2 planning)
+- 11/12: Proposed by the agent, accepted with the Step 2 plan: warning/error split, Fledgling timing, Bifurcated edges, Mighty Leap blocking, the battle ends the moment the scale hits 5. (origin: Step 2 plan)
 - 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)
