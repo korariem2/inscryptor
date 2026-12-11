@@ -1,0 +1,44 @@
+##
+## EPITECH PROJECT, 2026
+## inscryptor
+## File description:
+## build, tests and cleanup
+##
+
+NAME		=	inscryptor
+TEST_NAME	=	unit_tests
+
+CC		=	gcc
+CFLAGS		=	-std=c11 -Wall -Wextra -Werror -Iinclude -Ilib/cjson
+
+SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c)
+SRC		=	src/main.c $(SRC_LIB)
+OBJ		=	$(SRC:.c=.o)
+TEST_SRC	=	$(wildcard tests/*.c)
+
+CJSON_OBJ	=	lib/cjson/cJSON.o
+
+all:	$(NAME)
+
+$(NAME):	$(OBJ) $(CJSON_OBJ)
+	$(CC) -o $(NAME) $(OBJ) $(CJSON_OBJ)
+
+# Vendored code: warnings shown but not turned into errors.
+$(CJSON_OBJ):	lib/cjson/cJSON.c lib/cjson/cJSON.h
+	$(CC) -std=c11 -Wall -Wextra -c $< -o $@
+
+tests_run:	$(CJSON_OBJ)
+	$(CC) $(CFLAGS) -o $(TEST_NAME) $(SRC_LIB) $(TEST_SRC) \
+		$(CJSON_OBJ) -lcriterion
+	./$(TEST_NAME)
+	bash tests/test-git-guard.sh
+
+clean:
+	rm -f $(OBJ) $(CJSON_OBJ)
+
+fclean:	clean
+	rm -f $(NAME) $(TEST_NAME)
+
+re:	fclean all
+
+.PHONY:	all tests_run clean fclean re
