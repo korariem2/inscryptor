@@ -15,3 +15,4 @@ saves/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+*.d
