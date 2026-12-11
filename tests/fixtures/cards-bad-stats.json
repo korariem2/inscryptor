@@ -1,2 +1,0 @@
-{ "cards": [ { "id": "test_mole", "name": "Test Mole", "cost_type": "blood", "cost": 1,
-  "attack": -1, "health": 0, "sigils": [], "evolves_into": null } ] }

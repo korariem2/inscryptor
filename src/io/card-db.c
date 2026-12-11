@@ -64,6 +64,15 @@ static char *read_file(const char *path, struct load_ctx *ctx)
     return text;
 }
 
+static int is_printable(const char *text)
+{
+    for (; *text != '\0'; text++) {
+        if (*text < 0x20 || *text > 0x7E)
+            return 0;
+    }
+    return 1;
+}
+
 static int get_string(const cJSON *item, const char *key, char *out,
     size_t size, struct load_ctx *ctx)
 {
@@ -74,6 +83,8 @@ static int get_string(const cJSON *item, const char *key, char *out,
             key);
     if (strlen(field->valuestring) >= size)
         return fail(ctx, "%s is longer than %zu characters", key, size - 1);
+    if (!is_printable(field->valuestring))
+        return fail(ctx, "%s must use printable ASCII characters only", key);
     strcpy(out, field->valuestring);
     return 0;
 }
@@ -177,7 +188,28 @@ static int parse_card(const cJSON *item, struct card *card,
     return check_ranges(card, ctx);
 }
 
-/* Duplicate ids and evolutions to unknown cards. */
+/* Fledgling and evolves_into go together, towards another known card. */
+static int check_evolution(const struct card_db *db, const struct card *card,
+    struct load_ctx *ctx)
+{
+    int fledgling = (card->sigils & SIGIL_FLEDGLING) != 0;
+    int evolves = card->evolves_into[0] != '\0';
+
+    if (fledgling && !evolves)
+        return fail(ctx, "has Fledgling but no \"evolves_into\"");
+    if (evolves && !fledgling)
+        return fail(ctx, "has \"evolves_into\" but not the Fledgling sigil");
+    if (!evolves)
+        return 0;
+    if (strcmp(card->evolves_into, card->id) == 0)
+        return fail(ctx, "cannot evolve into itself");
+    if (card_db_find(db, card->evolves_into) == NULL)
+        return fail(ctx, "evolves into unknown card \"%s\"",
+            card->evolves_into);
+    return 0;
+}
+
+/* Duplicate ids and evolutions. */
 static int check_links(const struct card_db *db, struct load_ctx *ctx)
 {
     for (size_t i = 0; i < db->count; i++) {
@@ -187,10 +219,8 @@ static int check_links(const struct card_db *db, struct load_ctx *ctx)
             if (strcmp(db->cards[i].id, db->cards[j].id) == 0)
                 return fail(ctx, "duplicate id \"%s\"", db->cards[i].id);
         }
-        if (db->cards[i].evolves_into[0] != '\0'
-            && card_db_find(db, db->cards[i].evolves_into) == NULL)
-            return fail(ctx, "evolves into unknown card \"%s\"",
-                db->cards[i].evolves_into);
+        if (check_evolution(db, &db->cards[i], ctx) != 0)
+            return -1;
     }
     return 0;
 }
@@ -219,6 +249,23 @@ static int parse_cards(const cJSON *root, struct card_db *db,
     return check_links(db, ctx);
 }
 
+/* Parses text; on error, says on which line the JSON breaks. */
+static cJSON *parse_json(const char *text, const char *path,
+    struct load_ctx *ctx)
+{
+    cJSON *root = cJSON_Parse(text);
+    const char *where;
+    int line = 1;
+
+    if (root != NULL)
+        return root;
+    where = cJSON_GetErrorPtr();
+    for (const char *c = text; where != NULL && c < where && *c; c++)
+        line += *c == '\n';
+    fail(ctx, "%s: invalid JSON near line %d", path, line);
+    return NULL;
+}
+
 int card_db_load(const char *path, struct card_db *db,
     char *err, size_t err_size)
 {
@@ -232,10 +279,10 @@ int card_db_load(const char *path, struct card_db *db,
     text = read_file(path, &ctx);
     if (text == NULL)
         return -1;
-    root = cJSON_Parse(text);
+    root = parse_json(text, path, &ctx);
     free(text);
     if (root == NULL)
-        return fail(&ctx, "%s: invalid JSON", path);
+        return -1;
     status = parse_cards(root, db, &ctx);
     cJSON_Delete(root);
     if (status != 0)

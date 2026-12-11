@@ -26,16 +26,8 @@ static void expect_error(const char *path, const char *word)
         path, err, word);
 }
 
-Test(card_db, valid_file_loads_every_field)
+static void check_pup(const struct card *pup)
 {
-    struct card_db db = {0};
-    char err[256] = {0};
-    const struct card *pup;
-
-    cr_assert_eq(card_db_load(FIXTURE("cards-valid.json"), &db,
-        err, sizeof(err)), 0, "error: %s", err);
-    cr_assert_eq(db.count, 3);
-    pup = card_db_find(&db, "test_pup");
     cr_assert_not_null(pup);
     cr_assert_str_eq(pup->name, "Test Pup");
     cr_assert_eq(pup->cost_type, COST_BONES);
@@ -44,6 +36,17 @@ Test(card_db, valid_file_loads_every_field)
     cr_assert_eq(pup->health, 1);
     cr_assert_eq(pup->sigils, SIGIL_FLEDGLING | SIGIL_AIRBORNE);
     cr_assert_str_eq(pup->evolves_into, "test_mole");
+}
+
+Test(card_db, valid_file_loads_every_field)
+{
+    struct card_db db = {0};
+    char err[256] = {0};
+
+    cr_assert_eq(card_db_load(FIXTURE("cards-valid.json"), &db,
+        err, sizeof(err)), 0, "error: %s", err);
+    cr_assert_eq(db.count, 3);
+    check_pup(card_db_find(&db, "test_pup"));
     cr_assert_eq(card_db_find(&db, "test_nut")->cost_type, COST_FREE);
     cr_assert_str_eq(card_db_find(&db, "test_mole")->evolves_into, "");
     card_db_free(&db);
@@ -71,6 +74,7 @@ Test(card_db, missing_file)
 Test(card_db, invalid_json)
 {
     expect_error(FIXTURE("cards-invalid-json.json"), "invalid JSON");
+    expect_error(FIXTURE("cards-invalid-json.json"), "line 3");
 }
 
 Test(card_db, missing_field)
@@ -98,14 +102,57 @@ Test(card_db, evolution_to_unknown_card)
     expect_error(FIXTURE("cards-bad-evolution.json"), "test_ghost");
 }
 
-Test(card_db, negative_attack_or_zero_health)
+Test(card_db, attack_out_of_range)
 {
-    expect_error(FIXTURE("cards-bad-stats.json"), "attack");
+    expect_error(FIXTURE("cards-bad-attack.json"), "attack");
+}
+
+Test(card_db, health_out_of_range)
+{
+    expect_error(FIXTURE("cards-bad-health.json"), "health");
+}
+
+Test(card_db, cost_must_match_cost_type)
+{
+    expect_error(FIXTURE("cards-free-with-cost.json"), "cost must be");
+    expect_error(FIXTURE("cards-blood-zero-cost.json"), "cost must be");
+}
+
+Test(card_db, non_integer_number)
+{
+    expect_error(FIXTURE("cards-non-integer.json"), "\"attack\"");
+}
+
+Test(card_db, sigils_not_a_list)
+{
+    expect_error(FIXTURE("cards-sigils-not-list.json"), "\"sigils\"");
+}
+
+Test(card_db, evolution_not_text)
+{
+    expect_error(FIXTURE("cards-evolution-not-text.json"),
+        "\"evolves_into\"");
+}
+
+Test(card_db, fledgling_and_evolution_go_together)
+{
+    expect_error(FIXTURE("cards-fledgling-no-evolution.json"), "Fledgling");
+    expect_error(FIXTURE("cards-evolution-no-fledgling.json"), "Fledgling");
+}
+
+Test(card_db, card_cannot_evolve_into_itself)
+{
+    expect_error(FIXTURE("cards-self-evolution.json"), "itself");
+}
+
+Test(card_db, name_with_control_character)
+{
+    expect_error(FIXTURE("cards-control-char.json"), "printable");
 }
 
 Test(card_db, name_too_long)
 {
-    expect_error(FIXTURE("cards-name-too-long.json"), "name");
+    expect_error(FIXTURE("cards-name-too-long.json"), "longer than");
 }
 
 Test(card_db, seed_file_loads_with_stoat_and_squirrel)
