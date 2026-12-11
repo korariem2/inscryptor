@@ -31,6 +31,8 @@ void battle_note(struct battle *b, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
 
 int lane_ok(int lane);
+/* "player" or "host", for log lines. */
+const char *side_name(int side);
 void unit_set(struct unit *unit, const struct card *card, int turn);
 const struct card *battle_squirrel(const struct battle *b);
 

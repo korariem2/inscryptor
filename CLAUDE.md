@@ -29,9 +29,9 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Scale**: one shared balance starting at 0. The battle ends the moment it tips 5 or more toward one side (remaining attacks are skipped); that side loses.
 - **Lives**: a run starts with 2 lives. Losing a battle costs 1 life. 0 lives ends the run.
 - **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off (moves then apply without a warning). An overridden move's log line ends with `[override]`.
-  - Warnings (overridable): not enough blood or bones, more sacrifices than needed, playing before drawing, drawing twice in a turn, acting out of turn.
-  - Errors (never applied, even with override): bad lane or hand position, target lane occupied, drawing from an empty deck, using an item not held, holding a 4th item, any move after the battle ended.
-- **Battle log**: every resolved action prints a line, e.g. `Lane 4 Stoat attacked Lane 4 Cat for 2 damage!`.
+  - Warnings (overridable): not enough blood or bones, more sacrifices than needed, playing before drawing, drawing twice in a turn, acting out of turn (drawing, playing, placing or using an item), a second Hourglass while one is active.
+  - Errors (never applied, even with override): bad lane or hand position, target lane occupied, drawing from an empty deck, using an item not held, holding a 4th item, ending a turn that is not yours (ringing the bell outside the player's turn, ending the host turn outside the host's turn), any move after the battle ended.
+- **Battle log**: every resolved action prints a line. Every card is written with its side, e.g. `Lane 4 Stoat (player) attacked Lane 4 Cat (host) for 2 damage!`.
 
 ### Sigils (proof of concept, these 8 only)
 - **Airborne**: attacks the scale directly, ignoring the opposing card, unless that card has Mighty Leap.
@@ -47,7 +47,7 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Pliers**: deal 1 damage to the scale, against the host.
 - **Hourglass**: the host skips their next turn entirely (no queue move, no placement, no attack).
 - **Squirrel Bottle**: add a Squirrel to the player's hand.
-- **Scissors**: destroy one host card.
+- **Scissors**: destroy one host card in the front row (not in the queue).
 
 ### Events (in an Events tab; a map will replace it later)
 - **Sacrifice**: pick a donor card and a receiver; the receiver gains the donor's sigils; the donor leaves the deck for good.
@@ -178,4 +178,5 @@ Do not build or suggest these unless asked:
 - 11/12: Cut order if late: Stock, Events, Decks; Battles never. (origin: host)
 - 11/12: Battle rules for Step 2: draw on turn 1, the app picks drawn cards, host setup phase, Starvation card when both decks are empty. (origin: host, Step 2 planning)
 - 11/12: Proposed by the agent, accepted with the Step 2 plan: warning/error split, Fledgling timing, Bifurcated edges, Mighty Leap blocking, the battle ends the moment the scale hits 5. (origin: Step 2 plan)
+- 11/12: After the Step 2 review: ending a turn that is not yours stays an error; a second Hourglass while one is active is a warning; Scissors cut the front row only; log lines name each card's side. (origin: host, reviewer findings)
 - 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)

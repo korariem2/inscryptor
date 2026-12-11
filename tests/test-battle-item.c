@@ -84,8 +84,8 @@ Test(item, scissors_destroy_a_host_card)
     put_host(&b, "grizzly", 2);
     cr_assert_eq(battle_use_item(&b, ITEM_SCISSORS, 2, 0).status, MOVE_DONE);
     cr_assert_not(b.host_row[2].present);
-    cr_assert(log_has(&b, "Player used Scissors on Lane 3 Grizzly."));
-    cr_assert(log_has(&b, "Lane 3 Grizzly died."));
+    cr_assert(log_has(&b, "Player used Scissors on Lane 3 Grizzly (host)."));
+    cr_assert(log_has(&b, "Lane 3 Grizzly (host) died."));
 }
 
 Test(item, item_not_held_is_an_error)
@@ -133,4 +133,24 @@ Test(item, squirrel_bottle_with_a_full_hand)
         MOVE_ERROR);
     cr_assert_eq(b.item_count, 1);
     cr_assert_eq(b.hand_count, HAND_MAX);
+}
+
+Test(item, second_hourglass_warns_while_one_is_active)
+{
+    static const enum item two[] = {ITEM_HOURGLASS, ITEM_HOURGLASS};
+    struct battle b;
+    struct move_result result;
+
+    start_battle_with_items(&b, two, 2);
+    battle_use_item(&b, ITEM_HOURGLASS, 0, 0);
+    result = battle_use_item(&b, ITEM_HOURGLASS, 0, 0);
+    cr_assert_eq(result.status, MOVE_WARNING);
+    cr_assert_not_null(strstr(result.message, "Hourglass"));
+    cr_assert_eq(b.item_count, 1);
+    cr_assert_eq(battle_use_item(&b, ITEM_HOURGLASS, 0, 1).status, MOVE_DONE);
+    cr_assert_eq(b.item_count, 0);
+    battle_ring_bell(&b, 0);
+    battle_draw(&b, DECK_SIDE, 0);
+    battle_ring_bell(&b, 0);
+    cr_assert_eq(b.phase, PHASE_HOST_TURN, "only one host turn is skipped");
 }

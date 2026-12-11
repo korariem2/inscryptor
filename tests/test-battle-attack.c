@@ -38,7 +38,7 @@ Test(attack, card_hits_the_opposing_card)
     battle_ring_bell(&b, 0);
     cr_assert_eq(b.host_row[0].health, 5);
     cr_assert_eq(b.scale, 0);
-    cr_assert(log_has(&b, "Lane 1 Stoat attacked Lane 1 Grizzly for 1 damage!"));
+    cr_assert(log_has(&b, "Lane 1 Stoat (player) attacked Lane 1 Grizzly (host) for 1 damage!"));
 }
 
 Test(attack, empty_lane_damages_the_scale)
@@ -49,7 +49,7 @@ Test(attack, empty_lane_damages_the_scale)
     put_player(&b, "wolf", 3);
     battle_ring_bell(&b, 0);
     cr_assert_eq(b.scale, 3);
-    cr_assert(log_has(&b, "Lane 4 Wolf attacked the host for 3 damage! Scale: 3"));
+    cr_assert(log_has(&b, "Lane 4 Wolf (player) attacked the host for 3 damage! Scale: 3"));
 }
 
 Test(attack, extra_damage_is_lost_and_host_deaths_give_no_bones)
@@ -63,7 +63,7 @@ Test(attack, extra_damage_is_lost_and_host_deaths_give_no_bones)
     cr_assert_not(b.host_row[1].present);
     cr_assert_eq(b.scale, 0);
     cr_assert_eq(b.bones, 0);
-    cr_assert(log_has(&b, "Lane 2 Squirrel died."));
+    cr_assert(log_has(&b, "Lane 2 Squirrel (host) died."));
 }
 
 Test(attack, host_attacks_and_player_deaths_give_bones)
@@ -79,8 +79,8 @@ Test(attack, host_attacks_and_player_deaths_give_bones)
     cr_assert_not(b.player_row[0].present);
     cr_assert_eq(b.bones, 1);
     cr_assert_eq(b.scale, -3);
-    cr_assert(log_has(&b, "Lane 1 Stoat died. Bones: 1"));
-    cr_assert(log_has(&b, "Lane 3 Wolf attacked the player for 3 damage! Scale: -3"));
+    cr_assert(log_has(&b, "Lane 1 Stoat (player) died. Bones: 1"));
+    cr_assert(log_has(&b, "Lane 3 Wolf (host) attacked the player for 3 damage! Scale: -3"));
 }
 
 Test(attack, lanes_attack_from_one_to_four)
@@ -91,10 +91,10 @@ Test(attack, lanes_attack_from_one_to_four)
     for (int lane = 3; lane >= 0; lane--)
         put_player(&b, "stoat", lane);
     battle_ring_bell(&b, 0);
-    cr_assert_lt(line_index(&b, "Lane 1 Stoat attacked the host for 1 damage! Scale: 1"),
-        line_index(&b, "Lane 2 Stoat attacked the host for 1 damage! Scale: 2"));
-    cr_assert_lt(line_index(&b, "Lane 3 Stoat attacked the host for 1 damage! Scale: 3"),
-        line_index(&b, "Lane 4 Stoat attacked the host for 1 damage! Scale: 4"));
+    cr_assert_lt(line_index(&b, "Lane 1 Stoat (player) attacked the host for 1 damage! Scale: 1"),
+        line_index(&b, "Lane 2 Stoat (player) attacked the host for 1 damage! Scale: 2"));
+    cr_assert_lt(line_index(&b, "Lane 3 Stoat (player) attacked the host for 1 damage! Scale: 3"),
+        line_index(&b, "Lane 4 Stoat (player) attacked the host for 1 damage! Scale: 4"));
 }
 
 Test(attack, zero_attack_card_does_not_attack)
@@ -106,7 +106,7 @@ Test(attack, zero_attack_card_does_not_attack)
     battle_ring_bell(&b, 0);
     cr_assert_eq(b.scale, 0);
     for (size_t i = 0; i < b.log.count; i++)
-        cr_assert_null(strstr(b.log.lines[i], "Squirrel attacked"));
+        cr_assert_null(strstr(b.log.lines[i], "Squirrel (player) attacked"));
 }
 
 Test(sigil, airborne_flies_over_cards)
@@ -142,7 +142,7 @@ Test(sigil, touch_of_death_kills_what_it_damages)
     put_host(&b, "moose", 2);
     battle_ring_bell(&b, 0);
     cr_assert_not(b.host_row[2].present);
-    cr_assert(log_has(&b, "Lane 3 Moose died."));
+    cr_assert(log_has(&b, "Lane 3 Moose (host) died."));
 }
 
 Test(sigil, bifurcated_strike_hits_both_diagonals)
@@ -157,7 +157,7 @@ Test(sigil, bifurcated_strike_hits_both_diagonals)
     cr_assert_eq(b.host_row[0].health, 5);
     cr_assert_eq(b.host_row[1].health, 6);
     cr_assert_eq(b.host_row[2].health, 5);
-    cr_assert(log_has(&b, "Lane 2 Mantis attacked Lane 3 Grizzly for 1 damage!"));
+    cr_assert(log_has(&b, "Lane 2 Mantis (player) attacked Lane 3 Grizzly (host) for 1 damage!"));
 }
 
 static void edge_strike(int lane, int diagonal)
@@ -191,7 +191,7 @@ Test(sigil, bifurcated_strike_stops_when_the_first_hit_wins)
     cr_assert_eq(b.scale, 5);
     cr_assert_eq(b.winner, WINNER_PLAYER);
     cr_assert_not(log_has(&b,
-        "Lane 2 Mantis attacked the host for 1 damage! Scale: 6"));
+        "Lane 2 Mantis (player) attacked the host for 1 damage! Scale: 6"));
 }
 
 Test(sigil, player_fledgling_evolves_on_next_player_turn)
@@ -206,7 +206,7 @@ Test(sigil, player_fledgling_evolves_on_next_player_turn)
     cr_assert_str_eq(b.player_row[2].card.id, "wolf");
     cr_assert_eq(b.player_row[2].health, 2);
     cr_assert_eq(b.player_row[2].card.attack, 3);
-    cr_assert(log_has(&b, "Lane 3 Wolf Cub evolved into Wolf."));
+    cr_assert(log_has(&b, "Lane 3 Wolf Cub (player) evolved into Wolf."));
 }
 
 Test(sigil, host_fledgling_evolves_on_next_host_turn)
@@ -239,7 +239,7 @@ Test(sigil, missing_evolution_is_logged)
     battle_ring_bell(&b, 0);
     battle_host_end_turn(&b);
     cr_assert_str_eq(b.player_row[0].card.id, "wolf_cub");
-    cr_assert(log_has(&b, "Lane 1 Wolf Cub cannot evolve: unknown card "
+    cr_assert(log_has(&b, "Lane 1 Wolf Cub (player) cannot evolve: unknown card "
         "\"ghost\"."));
 }
 

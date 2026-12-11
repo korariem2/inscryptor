@@ -67,6 +67,11 @@ void battle_note(struct battle *b, const char *fmt, ...)
     battle_log_add(&b->log, "%s%s", line, b->suffix);
 }
 
+const char *side_name(int side)
+{
+    return side == PLAYER_SIDE ? "player" : "host";
+}
+
 int lane_ok(int lane)
 {
     return lane >= 0 && lane < LANE_COUNT;
