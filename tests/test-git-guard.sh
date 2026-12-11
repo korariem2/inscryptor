@@ -34,6 +34,19 @@ check 2 feature/x "cat .env"
 check 2 feature/x "cd src && cat ../.env.local"
 check 2 feature/x "grep KEY < .env"
 check 2 feature/x "make && git push origin main"
+check 2 feature/x $'make\ngit push origin main'
+check 2 feature/x "git checkout main && git merge feature/x"
+check 2 feature/x "git switch main; git push"
+check 2 main      "git push origin HEAD"
+check 2 feature/x "git push --all"
+check 2 feature/x "git push --mirror origin"
+check 2 feature/x "/usr/bin/git push origin main"
+check 2 feature/x "bash -c 'git push origin main'"
+check 2 feature/x "env -i git push origin main"
+check 2 feature/x "timeout 10 git push origin main"
+check 2 feature/x "sed -n p .env"
+check 2 feature/x "cp .env /tmp/copy"
+check 2 feature/x "base64 config/.env"
 
 # Allowed (including false positives to avoid)
 check 0 feature/x "git status"
@@ -45,6 +58,20 @@ check 0 feature/x "cat .env.example"
 check 0 feature/x "echo \"git push origin main\""
 check 0 feature/x "gh pr create --base main"
 check 0 feature/x "ls -a"
+check 0 feature/x "grep -n .env .gitignore"
+check 0 feature/x "git checkout -b feature/y && git push -u origin feature/y"
+check 0 feature/x $'git commit -m "title\n\ngit push origin main"'
+
+# Bad hook input must block, not let the command through
+for bad in 'not json' '[1, 2]'; do
+    echo "$bad" | python3 "$HOOK" 2>/dev/null
+    got=$?
+    total=$((total + 1))
+    if [ "$got" -ne 2 ]; then
+        echo "FAIL: bad input '$bad' -> exit $got, expected 2"
+        fails=$((fails + 1))
+    fi
+done
 
 echo "git-guard: $((total - fails))/$total checks passed"
 [ "$fails" -eq 0 ]
