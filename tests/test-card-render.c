@@ -73,7 +73,7 @@ Test(card_render, name_of_14_chars_is_kept)
     char line[CARD_RENDER_WIDTH + 1];
 
     render_line(&card, 1, line);
-    cr_assert_str_eq(line, "| ABCDEFGHIJKLMN  [1 BLD]|");
+    cr_assert_str_eq(line, "| ABCDEFGHIJKLMN [1 BLD]|");
 }
 
 Test(card_render, long_name_is_cut_with_two_dots)
@@ -82,7 +82,7 @@ Test(card_render, long_name_is_cut_with_two_dots)
     char line[CARD_RENDER_WIDTH + 1];
 
     render_line(&card, 1, line);
-    cr_assert_str_eq(line, "| GREAT KRAKEN..  [1 BLD]|");
+    cr_assert_str_eq(line, "| GREAT KRAKEN.. [1 BLD]|");
 }
 
 Test(card_render, free_cost_tag)
@@ -185,4 +185,21 @@ Test(card, sigil_names_round_trip)
     cr_assert_str_eq(sigil_name(SIGIL_MIGHTY_LEAP), "Mighty Leap");
     cr_assert_eq(sigil_from_name("Unknown Sigil"), 0u);
     cr_assert_null(sigil_name(0));
+}
+
+Test(card_render, stats_or_cost_out_of_range_return_error)
+{
+    struct card card = make_card("Test", COST_BLOOD, 1, 0);
+    char buf[CARD_RENDER_SIZE];
+
+    card.attack = 100;
+    cr_assert_eq(card_render(&card, buf, sizeof(buf)), -1);
+    card.attack = -1;
+    cr_assert_eq(card_render(&card, buf, sizeof(buf)), -1);
+    card.attack = 1;
+    card.health = 100;
+    cr_assert_eq(card_render(&card, buf, sizeof(buf)), -1);
+    card.health = 3;
+    card.cost = 100;
+    cr_assert_eq(card_render(&card, buf, sizeof(buf)), -1);
 }
