@@ -1,0 +1,20 @@
+{
+  "cards": [
+    {"id": "squirrel", "name": "Squirrel", "cost_type": "free", "cost": 0, "attack": 0, "health": 1, "sigils": [], "evolves_into": null},
+    {"id": "stoat", "name": "Stoat", "cost_type": "blood", "cost": 1, "attack": 1, "health": 3, "sigils": [], "evolves_into": null},
+    {"id": "wolf", "name": "Wolf", "cost_type": "blood", "cost": 2, "attack": 3, "health": 2, "sigils": [], "evolves_into": null},
+    {"id": "wolf_cub", "name": "Wolf Cub", "cost_type": "blood", "cost": 1, "attack": 1, "health": 1, "sigils": ["Fledgling"], "evolves_into": "wolf"},
+    {"id": "bullfrog", "name": "Bullfrog", "cost_type": "blood", "cost": 1, "attack": 1, "health": 2, "sigils": ["Mighty Leap"], "evolves_into": null},
+    {"id": "sparrow", "name": "Sparrow", "cost_type": "blood", "cost": 1, "attack": 1, "health": 2, "sigils": ["Airborne"], "evolves_into": null},
+    {"id": "raven", "name": "Raven", "cost_type": "blood", "cost": 2, "attack": 2, "health": 3, "sigils": ["Airborne"], "evolves_into": null},
+    {"id": "raven_egg", "name": "Raven Egg", "cost_type": "blood", "cost": 1, "attack": 0, "health": 2, "sigils": ["Fledgling"], "evolves_into": "raven"},
+    {"id": "adder", "name": "Adder", "cost_type": "blood", "cost": 2, "attack": 1, "health": 1, "sigils": ["Touch of Death"], "evolves_into": null},
+    {"id": "black_goat", "name": "Black Goat", "cost_type": "blood", "cost": 1, "attack": 0, "health": 1, "sigils": ["Worthy Sacrifice"], "evolves_into": null},
+    {"id": "cat", "name": "Cat", "cost_type": "blood", "cost": 1, "attack": 0, "health": 1, "sigils": ["Many Lives"], "evolves_into": null},
+    {"id": "mantis", "name": "Mantis", "cost_type": "blood", "cost": 1, "attack": 1, "health": 1, "sigils": ["Bifurcated Strike"], "evolves_into": null},
+    {"id": "grizzly", "name": "Grizzly", "cost_type": "blood", "cost": 3, "attack": 4, "health": 6, "sigils": [], "evolves_into": null},
+    {"id": "coyote", "name": "Coyote", "cost_type": "bones", "cost": 4, "attack": 2, "health": 1, "sigils": [], "evolves_into": null},
+    {"id": "opossum", "name": "Opossum", "cost_type": "bones", "cost": 2, "attack": 1, "health": 1, "sigils": [], "evolves_into": null},
+    {"id": "turkey_vulture", "name": "Turkey Vulture", "cost_type": "bones", "cost": 8, "attack": 3, "health": 3, "sigils": ["Airborne"], "evolves_into": null}
+  ]
+}

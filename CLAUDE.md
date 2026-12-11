@@ -107,6 +107,8 @@ Do not build or suggest these unless asked:
 - File and folder names in kebab-case (C source files included, e.g. `fair-hand.c`).
 - No emoji anywhere: code, commits, docs.
 - No silent failure: every error gives the host a clear message.
+- Light Epitech style for C code: the Epitech header comment in every `.c`/`.h`/`Makefile`, snake_case identifiers, function bodies of 20 lines max. No other Epitech rule. Vendored code (`lib/`) is exempt.
+- Errors exit with code 84.
 
 ## Workflow
 - `main`: never commit or push directly. One branch per change: `feature/...`, `fix/...`, `docs/...`, `chore/...`.
@@ -162,7 +164,6 @@ Do not build or suggest these unless asked:
 - Duplicate: how many teeth as compensation. (Step 5)
 - Items event: are the 3 offered items random among the 4? (Step 5)
 - Does the player draw a card on their very first turn, on top of the fair hand? (Step 2)
-- Epitech coding style: follow it or not? (Step 1)
 
 ## Decisions taken
 - 11/12: Versus mode dropped from the prototype: it needs server and multiplayer work. (origin: host, review of the first CLAUDE.md)
@@ -171,3 +172,4 @@ Do not build or suggest these unless asked:
 - 11/12: Cards are capped by stock availability; an unavailable card simply does not appear. (origin: host)
 - 11/12: Base cards come from a seed `data/cards.json` written by the agent and reviewed by the host. (origin: host, question 13)
 - 11/12: Cut order if late: Stock, Events, Decks; Battles never. (origin: host)
+- 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)

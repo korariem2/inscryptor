@@ -1,0 +1,18 @@
+# Build outputs
+inscryptor
+unit_tests
+*.o
+*.gcda
+*.gcno
+
+# Runtime data
+saves/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code settings
+.claude/settings.local.json
+*.d

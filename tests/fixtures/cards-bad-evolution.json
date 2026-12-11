@@ -1,0 +1,2 @@
+{ "cards": [ { "id": "test_pup", "name": "Test Pup", "cost_type": "blood", "cost": 1,
+  "attack": 1, "health": 1, "sigils": ["Fledgling"], "evolves_into": "test_ghost" } ] }
