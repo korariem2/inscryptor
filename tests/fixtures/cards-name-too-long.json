@@ -1,0 +1,2 @@
+{ "cards": [ { "id": "test_mole", "name": "A name that is far too long for the card struct",
+  "cost_type": "blood", "cost": 1, "attack": 0, "health": 4, "sigils": [], "evolves_into": null } ] }
