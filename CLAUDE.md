@@ -1,0 +1,173 @@
+# CLAUDE.md - Inscryptor
+
+## Context
+Inscryptor is a desktop companion app for people who play Inscryption in real life (physical cards, mat, bell, scale) and want to host runs.
+The UI is for the **host** only. The **player** plays at the table; the host records each move in the app.
+The app holds the rules: it resolves attacks, tracks the scale, builds a fair opening hand, and warns the host when a recorded move is illegal. The goal is to save the host time.
+This is a prototype: a terminal (text) UI now, ported to Unity (3D) later. The game logic must stay UI-free so it can be ported.
+Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
+
+## Glossary
+- **Host**: the person using the app; controls the opponent side.
+- **Player**: the person playing at the table.
+- **Run**: a sequence of battles and events for one player, with a deck, items, teeth and lives.
+- **Stock**: the physical items the host owns (cards, mat, bell, scale...), with quantities.
+- **Availability**: stock quantity minus copies already in use (player deck, host side). Example: 2 Stoats in stock, 1 in the player's deck -> availability 1.
+- **Teeth**: the run's currency.
+
+## Game rules (source of truth for the code)
+- **Board**: 4 lanes per side. The host side also has a queue row, one slot per lane, in front of nothing.
+- **Decks**: the player has a main deck and a side deck of 10 Squirrels (0 cost, 0 ATK, 1 HP).
+- **Fair hand**: the opening hand is 1 Squirrel from the side deck + 3 cards from the main deck. It is guaranteed to hold at least one playable card if the main deck has one. Playable means it costs 1 blood or nothing; bone-cost cards do not count (bones start at 0).
+- **Player turn**: draw 1 card from the main deck or the side deck (player's choice), play cards, ring the bell. The player's cards then attack, lane 1 to lane 4.
+- **Host turn**: queued cards move into the front row when their lane is empty; the host places new cards into the queue or the front row (by hand, no cost paid); the host's cards attack, lane 1 to lane 4.
+- **Costs**: blood is paid by sacrificing cards of your own on the board (1 card = 1 blood); it is never stored. Bones are gained when one of your cards dies (1 per card) and kept for the whole battle.
+- **Attacks**: a card deals its ATK to the opposing card in its lane; if the lane is empty, the damage goes to the scale. Extra damage beyond a card's HP is lost. A card at 0 HP dies.
+- **Scale**: one shared balance starting at 0. The battle ends when it tips 5 or more toward one side; that side loses.
+- **Lives**: a run starts with 2 lives. Losing a battle costs 1 life. 0 lives ends the run.
+- **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off.
+- **Battle log**: every resolved action prints a line, e.g. `Lane 4 Stoat attacked Lane 4 Cat for 2 damage!`.
+
+### Sigils (proof of concept, these 8 only)
+- **Airborne**: attacks the scale directly, ignoring the opposing card, unless that card has Mighty Leap.
+- **Mighty Leap**: blocks Airborne attacks.
+- **Touch of Death**: kills any card it damages.
+- **Fledgling**: after surviving one of its owner's turns on the board, becomes its evolved form (defined in the card data).
+- **Bifurcated Strike**: attacks the two diagonal lanes instead of the lane in front.
+- **Worthy Sacrifice**: counts as 3 blood when sacrificed.
+- **Many Lives**: does not die when sacrificed.
+- **Bone King**: gives 4 bones instead of 1 when it dies.
+
+### Items (proof of concept, these 4 only; the player holds 3 at most)
+- **Pliers**: deal 1 damage to the scale, against the host.
+- **Hourglass**: the host skips their next turn.
+- **Squirrel Bottle**: add a Squirrel to the player's hand.
+- **Scissors**: destroy one host card.
+
+### Events (in an Events tab; a map will replace it later)
+- **Sacrifice**: pick a donor card and a receiver; the receiver gains the donor's sigils; the donor leaves the deck for good.
+- **Campfire**: give a card +1 ATK or +1 HP. Can be repeated on the same card, with a risk of destroying it.
+- **Items**: the player picks 1 item out of 3 offered.
+- **Duplicate**: add a copy of a card to the deck. If the stock has no copy available, the player gets teeth as compensation instead.
+- **Merge**: fuse two copies of the same card into one: ATK and HP are added, sigils are combined.
+
+## MVP features
+1. **Battle tab**: run a battle against the host side, with fair hand, moves, attacks, scale, sigils, items, rule warnings and the battle log.
+2. **Deck tab**: edit the player's deck (add cards from stock, edit name, ATK, HP, sigils of the deck's copy, never the base card).
+3. **Inventory tab**: show items, teeth, the deck (read-only), lives. The host can end the run, or save it and load it later.
+4. **Events tab**: the 5 events above.
+5. **Stock tab**: host-defined categories, items with quantities, availability. Deck and host cards are capped by availability: a card with no copy available cannot be placed.
+6. **Settings**: rule warnings on/off.
+
+### Card display (text only for now)
+Fixed width of 25 characters. Names longer than the space end with `..`. No portraits: the portrait area stays blank. Cost is shown as `[1 BLD]`, `[3 BNS]` or `[FREE]`. Sigils are listed comma-separated on two lines (`Airborne, Mighty Leap`), cut with `..` past that.
+```
++-----------------------+
+| STOAT          [1 BLD]|
++-----------------------+
+|                       |
+|                       |
+|                       |
+|                       |
+|                       |
++-----------------------+
+|   [ No Sigils ]       |
+|                       |
+|  1                 3  |
+| ATK               HP  |
++-----------------------+
+```
+
+## Non-goals
+Do not build or suggest these unless asked:
+- Versus mode, online multiplayer, any server or network code.
+- The map (the Events tab stands in for it).
+- Customization (custom cards, events, items, areas, bosses).
+- Pictures and portraits, image upload.
+- Kaycee's Mod decks and rules.
+- Opponent AI or scripted encounters: the host places host cards by hand.
+- Replacing an unavailable card with a similar one.
+- 3D, Unity, any graphical UI beyond the terminal.
+- User accounts.
+
+## Technical constraints
+- Language: C (C11), compiled with `gcc -Wall -Wextra -Werror`.
+- UI: ncurses (terminal UI).
+- Libraries allowed: libc, ncurses, Criterion (tests), cJSON (vendored in `lib/cjson/`, MIT license). Nothing else without asking.
+- Architecture: `src/core/` holds all game rules, with no ncurses and no file I/O; `src/ui/` holds ncurses code; `src/io/` handles JSON load and save. Tests target `src/core/` and `src/io/`.
+- Data: JSON files. `data/cards.json` = seed of base cards (committed, the host reviews it). Saves and stock go to `saves/` (git-ignored).
+- Randomness (fair hand, shuffles, campfire risk) goes through a seeded random generator so tests are reproducible.
+- Build: `make` produces `./inscryptor`. Also `make clean`, `make fclean`, `make re`.
+- Run: `./inscryptor`.
+- Tests: `make tests_run` (Criterion). Must pass before any PR.
+- Target: Linux first.
+
+## Style
+- English everywhere: code, comments, docs, UI text.
+- File and folder names in kebab-case (C source files included, e.g. `fair-hand.c`).
+- No emoji anywhere: code, commits, docs.
+- No silent failure: every error gives the host a clear message.
+
+## Workflow
+- `main`: never commit or push directly. One branch per change: `feature/...`, `fix/...`, `docs/...`, `chore/...`.
+- Commits follow Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`). Each commit builds with `make` with no warnings.
+- For each change: first a test that fails (show its output), then the code, then the full test suite.
+- Only the human merges into `main`, as a squash merge, after reading the diff.
+- Priorities: 1. red tests on `main`; 2. the current roadmap step; 3. the rest.
+- One roadmap step = one branch and one PR. Do not start the next step until a human has checked the current one.
+- If time runs out, cut in this order: Stock, then Events, then Decks. Battles are never cut.
+- CI (GitHub Actions), on PRs to `main` only: `make`, then `make tests_run`.
+
+## Tools: when to use them
+- After any code change, before the PR: run the `reviewer` agent and handle its findings.
+- To start a roadmap step: use the `new-step` skill.
+- Hook `.claude/hooks/git-guard.py` (runs before each shell command): blocks pushing to `main`, `git push --force`, merging into `main`, and reading `.env` files.
+- An instruction given twice in a conversation is written here, under Decisions, with its date.
+
+## Guards
+- Never read, display or commit a `.env` file or a secret.
+- Never run `git push --force`, and never merge into `main`.
+- Ask before adding a dependency; check its license.
+- No real personal data in examples, tests or logs.
+
+## Roadmap
+
+### Step 1: Foundation and tooling
+- Goal: the project builds, tests run, the guard rails are in place, cards load and print.
+- Deliverables: `Makefile`, Criterion setup, CI workflow, `.claude/` (reviewer agent, new-step skill, git-guard hook, settings), vendored cJSON, card model in `src/core/`, `data/cards.json` seed (about 15 Act I cards), card text renderer.
+- Done when: `make tests_run` passes; `./inscryptor --print-card stoat` prints the Stoat box exactly as in "Card display"; the hook test `echo '{"tool_input": {"command": "git push origin main"}}' | python3 .claude/hooks/git-guard.py; echo $?` prints a reason and `2`.
+
+### Step 2: Battle engine (core, no UI)
+- Goal: every rule in "Game rules" plus the 8 sigils and 4 items, as tested functions.
+- Deliverables: `src/core/` battle state, fair hand, draw, play/sacrifice/cost checks, attack resolution, scale, sigils, items, rule warnings, log lines.
+- Done when: `make tests_run` passes, with at least one test per rule, sigil and item, and a scripted battle test whose full log matches an expected text file line by line.
+
+### Step 3: Battle tab (ncurses)
+- Goal: the host runs a full battle from the terminal.
+- Deliverables: tab shell, Battle tab (board, hands, scale, log pane, item use), warning popup with override, Settings tab (warnings on/off).
+- Done when (manual demo): start a battle with the seed deck; the opening hand holds a playable card; play a Stoat in lane 1, ring the bell; the log shows the attack line and the scale moves; an illegal play shows a warning that can be overridden; with warnings off, it shows nothing.
+
+### Step 4: Run, deck and inventory
+- Goal: a battle is part of a run that can be saved and resumed.
+- Deliverables: run state (deck, items, teeth, lives), Deck tab, Inventory tab, save/load in `saves/`, end run.
+- Done when: `make tests_run` passes (including save then load giving an identical run); demo: edit a deck card's HP, lose a battle (lives 2 -> 1), save, quit, relaunch, load: deck, lives, items and teeth are unchanged.
+
+### Step 5: Events, then stock
+- Goal: the 5 events work; the stock caps what can be used.
+- Deliverables: Events tab (Sacrifice, Campfire, Items, Duplicate, Merge); Stock tab (categories, quantities, availability); availability checks in the Deck tab and on host placement.
+- Done when: `make tests_run` passes with tests for each event and for availability (2 Stoats in stock, 1 in the deck -> 1 available; 0 available -> the card cannot be placed, and Duplicate gives teeth instead).
+
+## Open questions (to settle before the step that needs them)
+- Campfire: exact odds of destroying the card on each repeat. (Step 5)
+- Duplicate: how many teeth as compensation. (Step 5)
+- Items event: are the 3 offered items random among the 4? (Step 5)
+- Does the player draw a card on their very first turn, on top of the fair hand? (Step 2)
+- Epitech coding style: follow it or not? (Step 1)
+
+## Decisions taken
+- 11/12: Versus mode dropped from the prototype: it needs server and multiplayer work. (origin: host, review of the first CLAUDE.md)
+- 11/12: Stack is C + ncurses + Criterion + cJSON, not TypeScript or CSFML: a language the host can review, and a terminal UI fits text cards and the battle log. (origin: host, after the agent's recommendation)
+- 11/12: The app warns about illegal moves but the host can override, and warnings can be turned off. (origin: host)
+- 11/12: Cards are capped by stock availability; an unavailable card simply does not appear. (origin: host)
+- 11/12: Base cards come from a seed `data/cards.json` written by the agent and reviewed by the host. (origin: host, question 13)
+- 11/12: Cut order if late: Stock, Events, Decks; Battles never. (origin: host)
