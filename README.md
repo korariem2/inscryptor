@@ -1,2 +1,2 @@
-# inscryptor
+# Inscryptor
 A managing app for Inscryption IRL games, supports Duels, story mode, tools, etc...
