@@ -9,6 +9,7 @@
 #include <string.h>
 #include "app.h"
 #include "run-file.h"
+#include "stock-file.h"
 
 static void say(struct app *app, const char *text)
 {
@@ -69,10 +70,27 @@ static void list_saves(struct app *app)
     say(app, text);
 }
 
+/* After a load: a dropped battle, then a warning if over the stock. */
+static void say_loaded(struct app *app, const char *name, int dropped)
+{
+    char text[MOVE_MESSAGE_SIZE];
+    char over[STOCK_NAME_SIZE];
+    const char *note = dropped ? " (battle dropped)" : "";
+
+    if (stock_overused(&app->stock, &app->run, over, sizeof(over)))
+        snprintf(text, sizeof(text), "Loaded \"%s\"%s. Warning: it uses "
+            "more %s than the stock holds.", name, note, over);
+    else
+        snprintf(text, sizeof(text), "Loaded \"%s\"%s. Press n in the "
+            "Battle tab to start a battle.", name, note);
+    say(app, text);
+}
+
 static void load_run(struct app *app, const char *name)
 {
     char path[SAVE_PATH_SIZE];
     char text[MOVE_MESSAGE_SIZE] = {0};
+    int dropped = app_battle_in_progress(app);
 
     if (save_path(app->save_dir, name, path, sizeof(path)) != 0
         || run_file_load(path, app->db, &app->run, text,
@@ -81,13 +99,47 @@ static void load_run(struct app *app, const char *name)
         return;
     }
     deck_ui_init(&app->deck_ui);
-    if (app_start_battle(app, app->seed + 1) != 0) {
-        say(app, "Loaded, but a battle cannot start: " CARDS_FILE " needs "
-            "a \"squirrel\" card.");
+    app->battle_active = 0;
+    say_loaded(app, name, dropped);
+}
+
+/* Makes the folder holding path (the part before the last '/'). */
+static int make_parent_dir(const char *path, char *err, size_t err_size)
+{
+    char dir[SAVE_PATH_SIZE];
+    char *slash;
+
+    snprintf(dir, sizeof(dir), "%s", path);
+    slash = strrchr(dir, '/');
+    if (slash == NULL)
+        return 0;
+    *slash = '\0';
+    return save_dir_create(dir, err, err_size);
+}
+
+void app_save_stock(struct app *app)
+{
+    char err[MOVE_MESSAGE_SIZE] = {0};
+
+    app->stock_ui.changed = 0;
+    if (make_parent_dir(app->stock_path, err, sizeof(err)) == 0
+        && stock_file_save(app->stock_path, &app->stock, err,
+        sizeof(err)) == 0)
         return;
-    }
-    snprintf(text, sizeof(text), "Loaded \"%s\": a new battle starts.",
-        name);
+    snprintf(app->stock_ui.status, sizeof(app->stock_ui.status),
+        "The stock is NOT saved: %.100s", err);
+}
+
+/* A battle in progress is dropped: the host is told, no life is lost. */
+static void end_run(struct app *app)
+{
+    char text[MOVE_MESSAGE_SIZE];
+    const char *start = app_battle_in_progress(app) ? "The run ended "
+        "(battle dropped). A new run starts from the starter deck."
+        : "The run ended. A new run starts from the starter deck.";
+
+    app_new_run(app);
+    app_new_run_note(app, start, text, sizeof(text));
     say(app, text);
 }
 
@@ -105,9 +157,6 @@ void app_do_request(struct app *app)
         list_saves(app);
     if (request == REQUEST_LOAD)
         load_run(app, name);
-    if (request == REQUEST_END_RUN && app_new_run(app, app->seed + 1) == 0)
-        say(app, "The run ended. A new run starts from the starter deck.");
-    else if (request == REQUEST_END_RUN)
-        say(app, "The run ended, but a battle cannot start: " CARDS_FILE
-            " needs a \"squirrel\" card.");
+    if (request == REQUEST_END_RUN)
+        end_run(app);
 }

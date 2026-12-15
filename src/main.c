@@ -11,6 +11,7 @@
 #include "card-db.h"
 #include "card-render.h"
 #include "deck-file.h"
+#include "stock-file.h"
 #include "views.h"
 
 #define EXIT_ERROR 84
@@ -69,8 +70,10 @@ static int start_app(struct app *app, struct card_db *db,
             DECK_PATH, err);
         return -1;
     }
-    if (app_init(app, db, deck, (unsigned int)time(NULL)) != 0) {
-        fprintf(stderr, "Cannot start a battle with %s\n", DECK_PATH);
+    app_init(app, db, deck, (unsigned int)time(NULL));
+    if (stock_file_load(app->stock_path, db, &app->stock, err,
+        sizeof(err)) != 0) {
+        fprintf(stderr, "Cannot load the stock: %s\n", err);
         return -1;
     }
     return 0;

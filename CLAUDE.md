@@ -29,8 +29,10 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Scale**: one shared balance starting at 0. The battle ends the moment it tips 5 or more toward one side (remaining attacks are skipped); that side loses.
 - **Lives**: a run starts with 2 lives. Losing a battle costs 1 life. 0 lives ends the run.
 - **Runs**: a new run starts with the deck and items of `data/starter-deck.json`, 0 teeth and 2 lives. A battle uses a copy of the run's deck and items. When it ends, the run's items become what is left in the battle (used items are gone); a lost battle costs 1 life; a won battle gives 1 tooth per point the scale went past 5 (scale 7 -> 2 teeth). A log line says so (`Run: battle lost, 1 life left.`, `Run: battle won, +2 teeth.`). Deck edits made during a battle apply from the next battle.
-- **Deck copies**: the same limits as `data/cards.json`: name of 1-31 printable ASCII characters, ATK 0-99, HP 1-99, cost 0 if free, else 1-99. Fledgling can only be given to a copy that has an evolved form; removing it keeps the evolved form. Teeth stay between 0 and 9999.
-- **Saves**: named, `saves/<name>.json` (1-32 letters, digits, `-`, `_`). A save holds the run only (deck, items, teeth, lives), never the battle in progress; loading starts a fresh battle.
+- **Deck copies**: the same limits as `data/cards.json`: name of 1-31 printable ASCII characters, ATK 0-99, HP 1-99, cost 0 if free, else 1-99. Teeth stay between 0 and 9999.
+- **Stock and availability**: the stock is the host's physical inventory, in host-defined categories. An entry is a base card, one of the 4 items, or free text ("Mat", "Bell"; counted, never capped). Availability = stock quantity minus copies in use. Cards in use: same id in the run's deck, plus host cards on the board and in the queue during a battle; for Squirrels also the 10 of the side deck and the ones Squirrel Bottle added this battle. Items in use: the copies the run holds. Caps apply once the stock holds at least one card entry (cards) or one item entry (items); then a card or item without an entry has 0 available. With card caps, a battle cannot start without 10 Squirrels available, and Squirrel Bottle needs one more (else it is an error). A stock quantity cannot go below what is in use; a loaded save that uses more than the stock is accepted with a warning. The stock is kept in `saves/stock.json`, saved after every edit; a broken file stops the launch with exit 84.
+- **Between battles**: no battle runs at launch or after one ends; the Battle tab's `n` starts one. Events and stock edits are refused while a battle is in progress.
+- **Saves**: named, `saves/<name>.json` (1-32 letters, digits, `-`, `_`). A save holds the run only (deck, items, teeth, lives), never the battle in progress; loading a save (or ending the run) during a battle drops that battle with no life lost, and the status says so; `n` starts the next one.
 - **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off (moves then apply without a warning). An overridden move's log line ends with `[override]`.
   - Warnings (overridable): not enough blood or bones, more sacrifices than needed, playing before drawing, drawing twice in a turn, acting out of turn (drawing, playing, placing or using an item), a second Hourglass while one is active.
   - Errors (never applied, even with override): bad lane or hand position, target lane occupied, drawing from an empty deck, using an item not held, holding a 4th item, ending a turn that is not yours (ringing the bell outside the player's turn, ending the host turn outside the host's turn), any move after the battle ended.
@@ -40,7 +42,7 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Airborne**: attacks the scale directly, ignoring the opposing card, unless that card has Mighty Leap.
 - **Mighty Leap**: blocks Airborne attacks: the Airborne attacker hits this card instead.
 - **Touch of Death**: kills any card it deals damage to.
-- **Fledgling**: at the start of its owner's next turn after the one it was placed in (host: front row only), becomes its evolved form (defined in the card data) with that card's full stats.
+- **Fledgling**: at the start of its owner's next turn after the one it was placed in (host: front row only), becomes its evolved form (defined in the card data) with that card's full stats. A card with no evolved form becomes its Elder form instead: "Elder <name>" (cut to 31 characters), +1 ATK, +2 HP, at full health, without Fledgling. A host card becomes its evolved form only if the stock has a copy of it available; otherwise it becomes its Elder form.
 - **Bifurcated Strike**: attacks the two diagonal lanes instead of the lane in front (only one in lane 1 or 4).
 - **Worthy Sacrifice**: counts as 3 blood when sacrificed.
 - **Many Lives**: does not die when sacrificed (its lane stays occupied).
@@ -53,11 +55,11 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Scissors**: destroy one host card in the front row (not in the queue).
 
 ### Events (in an Events tab; a map will replace it later)
-- **Sacrifice**: pick a donor card and a receiver; the receiver gains the donor's sigils; the donor leaves the deck for good.
-- **Campfire**: give a card +1 ATK or +1 HP. Can be repeated on the same card, with a risk of destroying it.
-- **Items**: the player picks 1 item out of 3 offered.
-- **Duplicate**: add a copy of a card to the deck. If the stock has no copy available, the player gets teeth as compensation instead.
-- **Merge**: fuse two copies of the same card into one: ATK and HP are added, sigils are combined.
+- **Sacrifice**: pick a donor card and a receiver; the receiver gains the donor's sigils; the donor leaves the deck for good. A donor with no sigils, or the same card twice, is refused.
+- **Campfire**: once between two battles (a visit counts once a card is upgraded). Give a card +1 ATK or +1 HP. Can be repeated on the same card: the first upgrade of a card in a visit is safe, each further one in the same visit has a 1 in 2 chance (seeded) of destroying it. 99 is the cap; the last card of the deck cannot be put at risk.
+- **Items**: the player picks 1 item out of 3 different kinds picked at random (seeded) among the kinds with a copy available (fewer if fewer are available). The offer stays the same until an item is taken or the next battle starts. Refused when the player already holds 3 items.
+- **Duplicate**: add a copy of a deck card (as it is now, edits included) to the deck. If the stock has no copy available, the player gets 3 teeth instead.
+- **Merge**: fuse two copies of the same card (same id) into one: ATK and HP are added (capped at 99), sigils are combined; the first copy keeps its name and cost, the second leaves the deck.
 
 ## MVP features
 1. **Battle tab**: run a battle against the host side, with fair hand, moves, attacks, scale, sigils, items, rule warnings and the battle log.
@@ -69,10 +71,12 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 
 ### Tabs: layout and keys
 - Battle layout: top bar (tabs, lives, teeth, turn, phase, scale, bones); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling), with the numbered items on its title row; the log on the right, with the seed in its title; a status line and a key help line at the bottom.
-- Global keys: `Tab` next tab (Battle, Deck, Inventory, Settings), `q` quit (`y` confirms), `Esc` cancels a prompt.
-- Battle keys: `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle (a new run if 0 lives). Warning popup: `o` override, any other key cancels.
+- Global keys: `Tab` next tab (Battle, Deck, Inventory, Events, Stock, Settings), `q` quit (`y` confirms), `Esc` cancels a prompt.
+- Battle keys: `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; no battle in progress: `n` starts one (a new run first if 0 lives). Warning popup: `o` override, any other key cancels.
 - Deck keys: `Up/Down` select a copy; `a` add -> `Up/Down` + `Enter` in the catalog; `x` remove, `r` reset (`y` confirms); `e` edit -> `n` name (type, `Enter`) / `a` ATK, `h` HP (type a number, `Enter`) / `c` cost -> `b` blood, `o` bones, `f` free -> number / `s` sigils -> `1-8` toggle, `Enter`.
 - Inventory keys: `+`/`-` teeth; `s` save -> type a name, `Enter` (an existing save is replaced); `l` load -> `Up/Down` + `Enter` -> `y` confirms; `x` end run -> `y` confirms (a new run starts from the starter deck).
+- Events keys: `1` Sacrifice, `2` Campfire, `3` Items, `4` Duplicate, `5` Merge; in a deck list `Up/Down` + `Enter` picks a card. Sacrifice: donor -> receiver -> `y`. Campfire: card -> `a` +1 ATK / `h` +1 HP, again `a`/`h` (risky) or `Enter` to leave. Items: `1-3` takes one. Duplicate: card. Merge: card -> other copy -> `y`.
+- Stock keys: `Up/Down` select a row; `k` new category; `a` new entry in the row's category -> `c` card (catalog) / `i` item (`1-4`) / `o` other (type a name) -> quantity; `+`/`-` quantity; `x` remove an entry or an empty category (`y` confirms); `r` rename a category.
 - Settings keys: `w` toggles warnings.
 
 ### Card display (text only for now)
@@ -176,9 +180,7 @@ Do not build or suggest these unless asked:
 - Done when: `make tests_run` passes with tests for each event and for availability (2 Stoats in stock, 1 in the deck -> 1 available; 0 available -> the card cannot be placed, and Duplicate gives teeth instead).
 
 ## Open questions (to settle before the step that needs them)
-- Campfire: exact odds of destroying the card on each repeat. (Step 5)
-- Duplicate: how many teeth as compensation. (Step 5)
-- Items event: are the 3 offered items random among the 4? (Step 5)
+- None at the moment.
 
 ## Decisions taken
 - 11/12: Versus mode dropped from the prototype: it needs server and multiplayer work. (origin: host, review of the first CLAUDE.md)
@@ -195,4 +197,9 @@ Do not build or suggest these unless asked:
 - 15/12: Battle tab: moves by keys and selection (no typed commands); full 25x14 cards on the board. (origin: host, Step 3 planning)
 - 15/12: Teeth come from scale overkill when the player wins (1 per point past 5); the host can also adjust them by hand. (origin: host, Step 4 planning)
 - 15/12: Saves are named (`saves/<name>.json`) and hold the run only, never the battle in progress. (origin: host, Step 4 planning)
+- 15/12: Step 5 open questions settled: Campfire 1st upgrade safe then 50% per further upgrade in a visit; Duplicate gives 3 teeth; Items event offers 3 different random kinds. (origin: host, Step 5 planning)
+- 15/12: Stock: an empty stock means no caps; entries are cards, items or free text; the side deck uses 10 Squirrels. (origin: host, Step 5 planning)
+- 15/12: A Fledgling with no evolved form becomes an Elder (+1 ATK, +2 HP), so Fledgling no longer needs an evolved form. (origin: host, Step 5 planning)
+- 15/12: Events and stock edits only between battles; battles start on `n`, never by themselves. (origin: host and agent, Step 5 planning)
+- 15/12: After the Step 5 review: one Campfire visit between two battles; the Items offer stays until an item is taken or a battle starts; loading or ending the run during a battle is allowed with a notice; a host Fledgling evolves into its evolved form only if the stock has a copy, else into an Elder. (origin: host, reviewer findings)
 - 15/12: The Deck tab can also remove a card (at least 1 stays), edit a copy's cost and reset a copy to its base card. (origin: host, Step 4 planning)

@@ -28,6 +28,18 @@ struct move_result move_error(const char *fmt, ...)
     return result;
 }
 
+struct move_result move_result_make(enum move_status status,
+    const char *fmt, ...)
+{
+    struct move_result result = {status, ""};
+    va_list args;
+
+    va_start(args, fmt);
+    vsnprintf(result.message, MOVE_MESSAGE_SIZE, fmt, args);
+    va_end(args);
+    return result;
+}
+
 int move_begin(struct battle *b, struct move_result *result)
 {
     b->suffix = "";
