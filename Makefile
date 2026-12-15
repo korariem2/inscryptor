@@ -12,7 +12,8 @@ CC		=	gcc
 CFLAGS		=	-std=c11 -Wall -Wextra -Werror -Iinclude -Ilib/cjson
 DEPFLAGS	=	-MMD -MP
 
-SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c)
+SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c) \
+			src/ui/battle-input.c
 SRC		=	src/main.c $(SRC_LIB)
 OBJ		=	$(SRC:.c=.o)
 DEP		=	$(OBJ:.o=.d)
