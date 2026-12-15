@@ -43,12 +43,12 @@ void remove_dir(const char *dir)
 void write_file(const char *dir, const char *file, const char *text)
 {
     char path[256];
-    char command[256];
+    char command[512];
     FILE *stream;
 
-    snprintf(command, sizeof(command), "mkdir -p '%s'", dir);
-    cr_assert_eq(system(command), 0);
     snprintf(path, sizeof(path), "%s/%s", dir, file);
+    snprintf(command, sizeof(command), "mkdir -p \"$(dirname '%s')\"", path);
+    cr_assert_eq(system(command), 0);
     stream = fopen(path, "w");
     cr_assert_not_null(stream, "cannot write %s", path);
     fputs(text, stream);

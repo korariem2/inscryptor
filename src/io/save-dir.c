@@ -94,24 +94,33 @@ static size_t insert_sorted(char names[][SAVE_NAME_SIZE], size_t count,
     return count + 1;
 }
 
-size_t save_list(const char *dir, char names[][SAVE_NAME_SIZE], size_t max)
+/* 0 if the folder does not exist yet, else -1 with the reason. */
+static int list_error(const char *dir, char *err, size_t err_size)
+{
+    if (errno == ENOENT)
+        return 0;
+    if (err != NULL && err_size > 0)
+        snprintf(err, err_size, "Cannot read the folder %s: %s", dir,
+            strerror(errno));
+    return -1;
+}
+
+int save_list(const char *dir, char names[][SAVE_NAME_SIZE], size_t max,
+    char *err, size_t err_size)
 {
     DIR *folder = opendir(dir);
     struct dirent *entry;
     char name[SAVE_NAME_SIZE];
     size_t count = 0;
 
-    if (folder == NULL || max == 0) {
-        if (folder != NULL)
-            closedir(folder);
-        return 0;
-    }
+    if (folder == NULL)
+        return list_error(dir, err, err_size);
     entry = readdir(folder);
-    while (entry != NULL) {
+    while (entry != NULL && max > 0) {
         if (name_of_file(entry->d_name, name))
             count = insert_sorted(names, count, max, name);
         entry = readdir(folder);
     }
     closedir(folder);
-    return count;
+    return (int)count;
 }

@@ -23,6 +23,23 @@ static struct move_result edit_result(enum move_status status,
     return result;
 }
 
+static struct move_result deck_full(void)
+{
+    char text[MOVE_MESSAGE_SIZE];
+
+    snprintf(text, sizeof(text), "The deck is full (%d cards).", DECK_MAX);
+    return edit_result(MOVE_ERROR, NULL, text);
+}
+
+static struct move_result name_too_long(const char *name)
+{
+    char text[MOVE_MESSAGE_SIZE];
+
+    snprintf(text, sizeof(text), "a name has at most %d characters",
+        CARD_NAME_SIZE - 1);
+    return edit_result(MOVE_ERROR, name, text);
+}
+
 static struct move_result no_card(void)
 {
     return edit_result(MOVE_ERROR, NULL, "No card at that position.");
@@ -43,7 +60,7 @@ static struct move_result apply(struct run *run, size_t index,
 struct move_result run_deck_add(struct run *run, const struct card *base)
 {
     if (run->deck_count >= DECK_MAX)
-        return edit_result(MOVE_ERROR, NULL, "The deck is full (64 cards).");
+        return deck_full();
     run->deck[run->deck_count++] = *base;
     return edit_result(MOVE_DONE, base->name, "added to the deck");
 }
@@ -73,8 +90,7 @@ struct move_result run_card_rename(struct run *run, size_t index,
     if (index >= run->deck_count)
         return no_card();
     if (strlen(name) >= CARD_NAME_SIZE)
-        return edit_result(MOVE_ERROR, run->deck[index].name, "a name has "
-            "at most 31 characters");
+        return name_too_long(run->deck[index].name);
     edited = run->deck[index];
     memset(edited.name, 0, sizeof(edited.name));
     strcpy(edited.name, name);

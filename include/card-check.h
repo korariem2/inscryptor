@@ -13,6 +13,7 @@
     #include "card-db.h"
 
     #define STAT_MAX 99
+    #define STAT_MAX_TEXT "99"
 
 /* 1 if every character is printable ASCII (space to '~'). */
 int text_is_printable(const char *text);

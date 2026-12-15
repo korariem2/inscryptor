@@ -12,6 +12,7 @@
     #include "run.h"
 
     #define SAVE_DIR "saves"
+    #define SAVE_VERSION 1
     #define SAVE_NAME_MAX 32
     #define SAVE_NAME_SIZE (SAVE_NAME_MAX + 1)
     #define SAVE_PATH_SIZE 256
@@ -41,8 +42,10 @@ int save_exists(const char *dir, const char *name);
 int save_dir_create(const char *dir, char *err, size_t err_size);
 /*
 ** Names (without ".json") of the saves in dir, sorted, at most max.
-** Returns how many; 0 if dir does not exist.
+** Returns how many (0 if dir does not exist yet), or -1 with a message
+** in err if dir cannot be read.
 */
-size_t save_list(const char *dir, char names[][SAVE_NAME_SIZE], size_t max);
+int save_list(const char *dir, char names[][SAVE_NAME_SIZE], size_t max,
+    char *err, size_t err_size);
 
 #endif /* !RUN_FILE_H_ */

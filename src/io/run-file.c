@@ -14,8 +14,6 @@
 #include "json-file.h"
 #include "run-file.h"
 
-#define SAVE_VERSION 1
-
 /* Message for the host, always starting with the file's path. */
 struct file_error {
     const char *path;

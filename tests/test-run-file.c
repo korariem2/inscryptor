@@ -30,16 +30,21 @@ static void assert_runs_equal(const struct run *a, const struct run *b)
     cr_assert_eq(a->lives, b->lives);
 }
 
+static void assert_done(struct move_result result)
+{
+    cr_assert_eq(result.status, MOVE_DONE, "refused: %s", result.message);
+}
+
 static void edited_run(void)
 {
     test_starter(&starter);
     run_new(&run, &starter);
-    run_card_rename(&run, 0, "Sir Stoat");
-    run_card_set_health(&run, 0, 9);
-    run_card_toggle_sigil(&run, 0, SIGIL_AIRBORNE);
-    run_card_toggle_sigil(&run, 0, SIGIL_BONE_KING);
-    run_card_toggle_sigil(&run, 2, SIGIL_FLEDGLING);
-    run_card_set_cost(&run, 3, COST_FREE, 0);
+    assert_done(run_card_rename(&run, 0, "Sir Stoat"));
+    assert_done(run_card_set_health(&run, 0, 9));
+    assert_done(run_card_toggle_sigil(&run, 0, SIGIL_AIRBORNE));
+    assert_done(run_card_toggle_sigil(&run, 0, SIGIL_BONE_KING));
+    assert_done(run_card_toggle_sigil(&run, 2, SIGIL_FLEDGLING));
+    assert_done(run_card_set_cost(&run, 3, COST_FREE, 0));
     run.teeth = 3;
     run.lives = 1;
 }
@@ -172,18 +177,55 @@ Test(run_file, list_is_sorted_and_only_holds_saves)
     char err[256] = {0};
 
     fresh_dir("list", dir, sizeof(dir));
-    cr_assert_eq(save_list(dir, names, 8), 0);
+    cr_assert_eq(save_list(dir, names, 8, err, sizeof(err)), 0);
     cr_assert_eq(save_dir_create(dir, err, sizeof(err)), 0, "%s", err);
     cr_assert_eq(save_dir_create(dir, err, sizeof(err)), 0, "%s", err);
     write_file(dir, "zed.json", "{}");
     write_file(dir, "alpha.json", "{}");
     write_file(dir, "notes.txt", "x");
     write_file(dir, "bad name.json", "{}");
-    cr_assert_eq(save_list(dir, names, 8), 2);
+    cr_assert_eq(save_list(dir, names, 8, err, sizeof(err)), 2);
     cr_assert_str_eq(names[0], "alpha");
     cr_assert_str_eq(names[1], "zed");
-    cr_assert_eq(save_list(dir, names, 1), 1);
+    cr_assert_eq(save_list(dir, names, 1, err, sizeof(err)), 1);
+    cr_assert_str_eq(names[0], "alpha");
     cr_assert(save_exists(dir, "zed"));
     cr_assert_not(save_exists(dir, "beta"));
+    remove_dir(dir);
+}
+
+Test(run_file, failed_write_keeps_the_old_save)
+{
+    char path[SAVE_PATH_SIZE];
+    char text[64] = {0};
+    char err[256] = {0};
+    FILE *file;
+
+    fresh_dir("write", dir, sizeof(dir));
+    edited_run();
+    write_file(dir, "keep.json.tmp/inside", "x");
+    write_file(dir, "keep.json", "old save");
+    snprintf(path, sizeof(path), "%s/keep.json", dir);
+    cr_assert_eq(run_file_save(path, &run, err, sizeof(err)), -1);
+    cr_assert_not_null(strstr(err, "keep.json"), "%s", err);
+    file = fopen(path, "r");
+    cr_assert_not_null(file);
+    cr_assert_not_null(fgets(text, sizeof(text), file));
+    fclose(file);
+    cr_assert_str_eq(text, "old save");
+    remove_dir(dir);
+}
+
+Test(run_file, unreadable_folder_is_an_error)
+{
+    char names[8][SAVE_NAME_SIZE];
+    char err[256] = {0};
+
+    fresh_dir("not-dir", dir, sizeof(dir));
+    write_file(dir, "plain", "x");
+    strcat(dir, "/plain");
+    cr_assert_eq(save_list(dir, names, 8, err, sizeof(err)), -1);
+    cr_assert_not_null(strstr(err, "plain"), "%s", err);
+    dir[strlen(dir) - strlen("/plain")] = '\0';
     remove_dir(dir);
 }

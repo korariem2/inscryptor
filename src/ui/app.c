@@ -70,8 +70,8 @@ static void next_battle(struct app *app)
         status = app_start_battle(app, app->seed + 1);
     if (status != 0)
         snprintf(app->battle_ui.status, sizeof(app->battle_ui.status),
-            "Cannot start a battle: check the deck (1 to %d cards).",
-            DECK_MAX);
+            "Cannot start a battle: %s needs a \"squirrel\" card.",
+            CARDS_FILE);
     else
         snprintf(app->battle_ui.status, sizeof(app->battle_ui.status), "%s",
             over ? "The run was over: a new run starts from the starter "

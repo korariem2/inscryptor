@@ -17,7 +17,7 @@ void test_starter(struct starter_deck *starter);
 const char *fresh_dir(const char *tag, char *out, size_t size);
 /* Removes a folder made by fresh_dir and everything in it. */
 void remove_dir(const char *dir);
-/* Writes text into dir/file (to make broken saves). */
+/* Writes text into dir/file, making folders as needed. */
 void write_file(const char *dir, const char *file, const char *text);
 
 #endif /* !RUN_HELPERS_H_ */

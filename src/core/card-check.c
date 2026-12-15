@@ -46,9 +46,11 @@ int card_check_stats(const struct card *card, char *err, size_t err_size)
         return fail(err, err_size,
             "name must use printable ASCII characters only");
     if (card->attack < 0 || card->attack > STAT_MAX)
-        return fail(err, err_size, "attack must be between 0 and 99");
+        return fail(err, err_size, "attack must be between 0 and "
+            STAT_MAX_TEXT);
     if (card->health < 1 || card->health > STAT_MAX)
-        return fail(err, err_size, "health must be between 1 and 99");
+        return fail(err, err_size, "health must be between 1 and "
+            STAT_MAX_TEXT);
     return check_cost(card, err, err_size);
 }
 

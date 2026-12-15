@@ -14,6 +14,8 @@
     #include "inventory-input.h"
     #include "run.h"
 
+    #define CARDS_FILE "data/cards.json"
+
 enum app_tab {
     TAB_BATTLE,
     TAB_DECK,
@@ -40,8 +42,9 @@ struct app {
 };
 
 /*
-** Sets up the app with a new run and its first battle. starter, db and
-** save_dir must outlive app. Returns 0, or -1 if the battle cannot start.
+** Sets up the app with a new run and its first battle; saves go to
+** SAVE_DIR (change app->save_dir after, for tests). starter and db must
+** outlive app. Returns 0, or -1 if the battle cannot start.
 */
 int app_init(struct app *app, const struct card_db *db,
     const struct starter_deck *starter, unsigned int seed);

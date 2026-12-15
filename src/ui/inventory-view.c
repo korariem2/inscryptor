@@ -33,16 +33,33 @@ static void draw_run(const struct run *run)
 
 static void draw_saves(const struct inventory_ui *ui)
 {
+    size_t first = ui->save_cursor < SAVES_ROWS ? 0 :
+        ui->save_cursor - SAVES_ROWS + 1;
+
     attron(A_BOLD);
-    mvaddstr(RUN_Y - 1, PANEL_COL, "SAVES");
+    mvprintw(RUN_Y - 1, PANEL_COL, "SAVES (%zu)", ui->save_count);
     attroff(A_BOLD);
-    for (size_t i = 0; i < ui->save_count && i < SAVES_ROWS; i++) {
-        if (i == ui->save_cursor)
+    for (size_t i = 0; i < SAVES_ROWS && first + i < ui->save_count; i++) {
+        if (first + i == ui->save_cursor)
             attron(A_REVERSE);
-        mvprintw(RUN_Y + (int)i, PANEL_COL, " %-40s ", ui->saves[i]);
-        if (i == ui->save_cursor)
+        mvprintw(RUN_Y + (int)i, PANEL_COL, " %-40s ", ui->saves[first + i]);
+        if (first + i == ui->save_cursor)
             attroff(A_REVERSE);
     }
+}
+
+/* The deck, read-only; a last line says how many cards do not fit. */
+static void draw_deck_part(const struct app *app)
+{
+    int rows = STATUS_LINE - INVENTORY_LIST_Y - 1;
+    int hidden = (int)app->run.deck_count - rows;
+
+    if (hidden > 0)
+        rows--;
+    draw_deck_list(app, INVENTORY_LIST_Y, rows, -1);
+    if (hidden > 0)
+        mvprintw(INVENTORY_LIST_Y + rows, 0, "... and %d more (see the Deck "
+            "tab)", hidden + 1);
 }
 
 void draw_inventory(const struct app *app)
@@ -54,8 +71,7 @@ void draw_inventory(const struct app *app)
     mvprintw(INVENTORY_LIST_Y - 1, 0, "DECK (read-only here, edit it in "
         "the Deck tab): %zu card(s)", app->run.deck_count);
     attroff(A_BOLD);
-    draw_deck_list(app, INVENTORY_LIST_Y, STATUS_LINE - INVENTORY_LIST_Y - 1,
-        -1);
+    draw_deck_part(app);
     if (mode == INVENTORY_MODE_LOAD_LIST || mode == INVENTORY_MODE_LOAD_CONFIRM)
         draw_saves(&app->inventory_ui);
 }

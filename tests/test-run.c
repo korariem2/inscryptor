@@ -98,6 +98,10 @@ Test(run, winning_gives_teeth_for_the_overkill, .init = setup_run)
     cr_assert_eq(run_end_battle(&run, &b, line, sizeof(line)), 0);
     cr_assert_eq(run.teeth, 2);
     cr_assert_str_eq(line, "Run: battle won, +0 teeth.");
+    run.teeth = TEETH_MAX - 1;
+    finish(&b, WINNER_PLAYER, 9);
+    cr_assert_eq(run_end_battle(&run, &b, line, sizeof(line)), 0);
+    cr_assert_eq(run.teeth, TEETH_MAX);
 }
 
 Test(run, items_left_in_the_battle_replace_the_run_items, .init = setup_run)
@@ -192,6 +196,8 @@ Test(run, bad_edits_are_refused, .init = setup_run)
     assert_refused(run_card_rename(&run, 0, "A name far too long for a card"
         " box"), "name");
     assert_refused(run_card_rename(&run, 0, "Bad\tname"), "printable");
+    assert_refused(run_card_rename(&run, 0, "abcdefghijklmnopqrstuvwxyz012345"),
+        "31");
     assert_refused(run_card_set_cost(&run, 0, COST_BLOOD, 0), "cost");
     assert_refused(run_card_set_attack(&run, 7, 1), "No card");
     cr_assert(memcmp(&before, &run.deck[0], sizeof(before)) == 0);
@@ -219,4 +225,10 @@ Test(run, reset_gives_back_the_base_card, .init = setup_run)
     cr_assert(memcmp(&base, &run.deck[1], sizeof(base)) == 0);
     strcpy(run.deck[1].id, "ghost");
     assert_refused(run_card_reset(&run, 1, test_db()), "ghost");
+}
+
+Test(run, longest_name_is_accepted, .init = setup_run)
+{
+    assert_done(run_card_rename(&run, 0, "abcdefghijklmnopqrstuvwxyz01234"));
+    cr_assert_str_eq(run.deck[0].name, "abcdefghijklmnopqrstuvwxyz01234");
 }

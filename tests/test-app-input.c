@@ -202,3 +202,50 @@ Test(app, broken_save_leaves_the_run_alone, .init = setup_app)
         app.inventory_ui.status);
     remove_dir(dir);
 }
+
+Test(app, a_finished_run_cannot_be_saved, .init = setup_app)
+{
+    app.save_dir = fresh_dir("app-dead", dir, sizeof(dir));
+    lose_battle();
+    press("n");
+    lose_battle();
+    lose_battle();
+    cr_assert(run_is_over(&app.run));
+    go_to(TAB_INVENTORY);
+    press("sdead");
+    app_key(&app, UI_KEY_ENTER);
+    cr_assert_not(save_exists(dir, "dead"));
+    cr_assert_not_null(strstr(app.inventory_ui.status, "run is over"), "%s",
+        app.inventory_ui.status);
+    remove_dir(dir);
+}
+
+Test(app, longest_save_name_goes_through_the_ui, .init = setup_app)
+{
+    app.save_dir = fresh_dir("app-long", dir, sizeof(dir));
+    go_to(TAB_INVENTORY);
+    press("s");
+    press("abcdefghijklmnopqrstuvwxyz0123456789");
+    app_key(&app, UI_KEY_ENTER);
+    cr_assert(save_exists(dir, "abcdefghijklmnopqrstuvwxyz012345"), "%s",
+        app.inventory_ui.status);
+    remove_dir(dir);
+}
+
+Test(app, unusable_save_folder_is_reported, .init = setup_app)
+{
+    fresh_dir("app-file", dir, sizeof(dir));
+    write_file(dir, "plain", "x");
+    strcat(dir, "/plain");
+    app.save_dir = dir;
+    go_to(TAB_INVENTORY);
+    press("l");
+    cr_assert_not_null(strstr(app.inventory_ui.status, "Cannot read"), "%s",
+        app.inventory_ui.status);
+    press("sx");
+    app_key(&app, UI_KEY_ENTER);
+    cr_assert_not_null(strstr(app.inventory_ui.status, "Cannot create"),
+        "%s", app.inventory_ui.status);
+    dir[strlen(dir) - strlen("/plain")] = '\0';
+    remove_dir(dir);
+}

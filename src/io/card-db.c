@@ -44,7 +44,7 @@ static int fail(struct load_ctx *ctx, const char *fmt, ...)
 static int parse_card(const cJSON *item, struct card *card,
     struct load_ctx *ctx)
 {
-    char message[128];
+    char message[256];
 
     ctx->id = card->id;
     if (card_from_json(item, card, message, sizeof(message)) != 0)
@@ -56,7 +56,7 @@ static int parse_card(const cJSON *item, struct card *card,
 static int check_evolution(const struct card_db *db, const struct card *card,
     struct load_ctx *ctx)
 {
-    char message[128];
+    char message[256];
 
     if (card->evolves_into[0] != '\0' && !(card->sigils & SIGIL_FLEDGLING))
         return fail(ctx, "has \"evolves_into\" but not the Fledgling sigil");

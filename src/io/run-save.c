@@ -13,8 +13,6 @@
 #include "card-json.h"
 #include "run-file.h"
 
-#define SAVE_VERSION 1
-
 static int add_items(cJSON *root, const struct run *run)
 {
     cJSON *list = cJSON_AddArrayToObject(root, "items");
@@ -58,24 +56,36 @@ static char *run_to_text(const struct run *run)
     return text;
 }
 
-static int write_text(const char *path, const char *text, char *err,
-    size_t err_size)
+/* Writes text into a new file at path; 0, or -1 (file may be partial). */
+static int write_file(const char *path, const char *text)
 {
     FILE *file = fopen(path, "w");
     int status = 0;
 
-    if (file == NULL) {
-        snprintf(err, err_size, "Cannot save to %s: %s", path,
-            strerror(errno));
+    if (file == NULL)
         return -1;
-    }
     if (fputs(text, file) < 0 || fputc('\n', file) == EOF)
         status = -1;
     if (fclose(file) != 0)
         status = -1;
-    if (status != 0)
-        snprintf(err, err_size, "Cannot write %s completely.", path);
     return status;
+}
+
+/*
+** Writes "<path>.tmp" first, then renames it over path: if anything
+** fails, the old save at path is left as it was.
+*/
+static int write_text(const char *path, const char *text, char *err,
+    size_t err_size)
+{
+    char temp[SAVE_PATH_SIZE + 8];
+
+    snprintf(temp, sizeof(temp), "%s.tmp", path);
+    if (write_file(temp, text) == 0 && rename(temp, path) == 0)
+        return 0;
+    snprintf(err, err_size, "Cannot save to %s: %s", path, strerror(errno));
+    remove(temp);
+    return -1;
 }
 
 int run_file_save(const char *path, const struct run *run, char *err,

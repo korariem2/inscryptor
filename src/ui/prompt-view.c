@@ -32,10 +32,10 @@ static const char *const DECK_PROMPTS[DECK_MODE_COUNT] = {
 static const char *number_name(enum deck_mode mode)
 {
     if (mode == DECK_MODE_ATTACK)
-        return "ATK";
+        return "ATK (0-99)";
     if (mode == DECK_MODE_HEALTH)
-        return "HP";
-    return "cost";
+        return "HP (1-99)";
+    return "cost (1-99)";
 }
 
 static void confirm_prompt(enum deck_mode mode, const char *name, char *out,
@@ -64,7 +64,7 @@ static void deck_prompt(const struct app *app, char *out, size_t size)
             entry_text(&ui->entry));
     if (ui->mode == DECK_MODE_ATTACK || ui->mode == DECK_MODE_HEALTH
         || ui->mode == DECK_MODE_COST)
-        snprintf(out, size, "New %s (0-99): %s   [Enter] confirm   [Esc] "
+        snprintf(out, size, "New %s: %s   [Enter] confirm   [Esc] "
             "cancel", number_name(ui->mode), entry_text(&ui->entry));
     if (ui->mode == DECK_MODE_REMOVE || ui->mode == DECK_MODE_RESET)
         confirm_prompt(ui->mode, name, out, size);
