@@ -20,14 +20,14 @@ static int wrapped_height(const char *line)
     return (len + LOG_WIDTH - 1) / LOG_WIDTH;
 }
 
-static void draw_log(const struct battle *b)
+static void draw_log(const struct battle *b, unsigned int seed)
 {
     int bottom = STATUS_LINE - 1;
     int height;
     const char *line;
 
     attron(A_BOLD);
-    mvaddstr(QUEUE_Y, LOG_COL, "BATTLE LOG");
+    mvprintw(QUEUE_Y, LOG_COL, "BATTLE LOG (seed %u)", seed);
     attroff(A_BOLD);
     for (size_t i = b->log.count; i > 0; i--) {
         line = b->log.lines[i - 1];
@@ -73,5 +73,5 @@ void draw_side_panel(const struct app *app)
         || mode == MODE_HOST_LANE)
         draw_catalog(app);
     else
-        draw_log(&app->battle);
+        draw_log(&app->battle, app->seed);
 }

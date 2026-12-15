@@ -12,35 +12,46 @@
 #include "views.h"
 
 #define KEY_ESCAPE 27
+#define KEY_DELETE_CHAR 127
+#define KEY_CTRL_H 8
 #define ESC_DELAY_MS 25
+
+/* ncurses key codes and the app's own (src/ui/battle-input.h). */
+static const int KEY_PAIRS[][2] = {
+    {KEY_LEFT, UI_KEY_LEFT}, {KEY_RIGHT, UI_KEY_RIGHT},
+    {KEY_UP, UI_KEY_UP}, {KEY_DOWN, UI_KEY_DOWN},
+    {'\n', UI_KEY_ENTER}, {'\r', UI_KEY_ENTER}, {KEY_ENTER, UI_KEY_ENTER},
+    {KEY_ESCAPE, UI_KEY_ESC}, {'\t', UI_KEY_TAB},
+    {KEY_BACKSPACE, UI_KEY_BACKSPACE}, {KEY_DELETE_CHAR, UI_KEY_BACKSPACE},
+    {KEY_CTRL_H, UI_KEY_BACKSPACE}
+};
 
 static int translate_key(int key)
 {
-    switch (key) {
-    case KEY_LEFT:
-        return UI_KEY_LEFT;
-    case KEY_RIGHT:
-        return UI_KEY_RIGHT;
-    case KEY_UP:
-        return UI_KEY_UP;
-    case KEY_DOWN:
-        return UI_KEY_DOWN;
-    case '\n':
-    case '\r':
-    case KEY_ENTER:
-        return UI_KEY_ENTER;
-    case KEY_ESCAPE:
-        return UI_KEY_ESC;
-    case '\t':
-        return UI_KEY_TAB;
-    default:
-        return key;
+    for (size_t i = 0; i < sizeof(KEY_PAIRS) / sizeof(KEY_PAIRS[0]); i++) {
+        if (KEY_PAIRS[i][0] == key)
+            return KEY_PAIRS[i][1];
     }
+    return key;
 }
 
 static int is_too_small(void)
 {
     return LINES < SCREEN_MIN_LINES || COLS < SCREEN_MIN_COLS;
+}
+
+static void draw_tab(const struct app *app)
+{
+    if (app->tab == TAB_BATTLE) {
+        draw_board(app);
+        draw_side_panel(app);
+    }
+    if (app->tab == TAB_DECK)
+        draw_deck(app);
+    if (app->tab == TAB_INVENTORY)
+        draw_inventory(app);
+    if (app->tab == TAB_SETTINGS)
+        draw_settings(app);
 }
 
 static void draw_screen(const struct app *app)
@@ -51,12 +62,8 @@ static void draw_screen(const struct app *app)
             SCREEN_MIN_COLS, SCREEN_MIN_LINES, COLS, LINES);
         mvaddstr(1, 0, "Enlarge the window or reduce the font size. "
             "(Esc cancels a prompt, q then y quits)");
-    } else if (app->tab == TAB_SETTINGS) {
-        draw_settings(app);
-        draw_bars(app);
     } else {
-        draw_board(app);
-        draw_side_panel(app);
+        draw_tab(app);
         draw_bars(app);
     }
     refresh();

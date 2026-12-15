@@ -68,7 +68,7 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 6. **Settings**: rule warnings on/off.
 
 ### Tabs: layout and keys
-- Battle layout: top bar (tabs, lives, teeth, turn, phase, scale, bones, items, seed); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling); the log on the right; a status line and a key help line at the bottom.
+- Battle layout: top bar (tabs, lives, teeth, turn, phase, scale, bones); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling), with the numbered items on its title row; the log on the right, with the seed in its title; a status line and a key help line at the bottom.
 - Global keys: `Tab` next tab (Battle, Deck, Inventory, Settings), `q` quit (`y` confirms), `Esc` cancels a prompt.
 - Battle keys: `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle (a new run if 0 lives). Warning popup: `o` override, any other key cancels.
 - Deck keys: `Up/Down` select a copy; `a` add -> `Up/Down` + `Enter` in the catalog; `x` remove, `r` reset (`y` confirms); `e` edit -> `n` name (type, `Enter`) / `a` ATK, `h` HP (type a number, `Enter`) / `c` cost -> `b` blood, `o` bones, `f` free -> number / `s` sigils -> `1-8` toggle, `Enter`.
