@@ -42,7 +42,9 @@ static int is_too_small(void)
 
 static void draw_tab(const struct app *app)
 {
-    if (app->tab == TAB_BATTLE) {
+    if (app->tab == TAB_BATTLE && !app->battle_active)
+        draw_no_battle(app);
+    else if (app->tab == TAB_BATTLE) {
         draw_board(app);
         draw_side_panel(app);
     }
@@ -50,6 +52,10 @@ static void draw_tab(const struct app *app)
         draw_deck(app);
     if (app->tab == TAB_INVENTORY)
         draw_inventory(app);
+    if (app->tab == TAB_EVENTS)
+        draw_events(app);
+    if (app->tab == TAB_STOCK)
+        draw_stock(app);
     if (app->tab == TAB_SETTINGS)
         draw_settings(app);
 }

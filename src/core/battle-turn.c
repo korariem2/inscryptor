@@ -5,29 +5,91 @@
 ** battle engine: turns, evolutions, the queue and starvation
 */
 
+#include <stdio.h>
 #include <string.h>
 #include "battle-rules.h"
+#include "card-check.h"
+
+static int add_capped(int value, int bonus)
+{
+    return value + bonus > STAT_MAX ? STAT_MAX : value + bonus;
+}
+
+/* "Elder <name>" (cut to fit), +1 ATK, +2 HP, without Fledgling. */
+static void make_elder(const struct card *young, struct card *elder)
+{
+    *elder = *young;
+    strcpy(elder->name, ELDER_PREFIX);
+    strncat(elder->name, young->name,
+        CARD_NAME_SIZE - 1 - strlen(ELDER_PREFIX));
+    elder->attack = add_capped(young->attack, ELDER_ATTACK_BONUS);
+    elder->health = add_capped(young->health, ELDER_HEALTH_BONUS);
+    elder->sigils &= ~(unsigned int)SIGIL_FLEDGLING;
+}
+
+/* 1 if the host has a copy of the evolved form (or no check is set). */
+static int host_has_copy(const struct battle *b, const struct card *card)
+{
+    const struct evolve_check *check = &b->host_evolve;
+
+    return check->available == NULL
+        || check->available(check->context, card->id);
+}
+
+/* form, or NULL (with the reason) when the host has no copy of it. */
+static const struct card *stocked_form(const struct battle *b, int side,
+    const struct card *form, char *reason, size_t size)
+{
+    if (side == PLAYER_SIDE || host_has_copy(b, form))
+        return form;
+    snprintf(reason, size, " (no %s in stock)", form->name);
+    return NULL;
+}
+
+static void log_unknown_form(struct battle *b, int side,
+    const struct unit *unit, int lane)
+{
+    battle_log_add(&b->log, "Lane %d %s (%s) cannot evolve: unknown card "
+        "\"%s\".", lane + 1, unit->card.name, side_name(side),
+        unit->card.evolves_into);
+}
+
+/*
+** The unit becomes its evolved form, or an Elder when it has none (or,
+** for the host, when the stock has no copy of it).
+*/
+static void evolve_unit(struct battle *b, int side, struct unit *unit,
+    int lane)
+{
+    const struct card *form = NULL;
+    struct card elder;
+    char reason[CARD_NAME_SIZE + 16] = "";
+
+    if (unit->card.evolves_into[0] != '\0') {
+        form = card_db_find(b->db, unit->card.evolves_into);
+        if (form == NULL) {
+            log_unknown_form(b, side, unit, lane);
+            return;
+        }
+        form = stocked_form(b, side, form, reason, sizeof(reason));
+    }
+    if (form == NULL) {
+        make_elder(&unit->card, &elder);
+        form = &elder;
+    }
+    battle_log_add(&b->log, "Lane %d %s (%s) evolved into %s%s.", lane + 1,
+        unit->card.name, side_name(side), form->name, reason);
+    unit_set(unit, form, b->turn);
+}
 
 static void evolve_row(struct battle *b, int side)
 {
     struct unit *row = side == PLAYER_SIDE ? b->player_row : b->host_row;
-    const struct card *evolved;
 
     for (int lane = 0; lane < LANE_COUNT; lane++) {
-        if (!row[lane].present
-            || !(row[lane].card.sigils & SIGIL_FLEDGLING)
-            || row[lane].placed_turn >= b->turn)
-            continue;
-        evolved = card_db_find(b->db, row[lane].card.evolves_into);
-        if (evolved == NULL) {
-            battle_log_add(&b->log, "Lane %d %s (%s) cannot evolve: unknown "
-                "card \"%s\".", lane + 1, row[lane].card.name,
-                side_name(side), row[lane].card.evolves_into);
-            continue;
-        }
-        battle_log_add(&b->log, "Lane %d %s (%s) evolved into %s.", lane + 1,
-            row[lane].card.name, side_name(side), evolved->name);
-        unit_set(&row[lane], evolved, b->turn);
+        if (row[lane].present && (row[lane].card.sigils & SIGIL_FLEDGLING)
+            && row[lane].placed_turn < b->turn)
+            evolve_unit(b, side, &row[lane], lane);
     }
 }
 

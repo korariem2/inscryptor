@@ -74,6 +74,33 @@ Test(item, squirrel_bottle_adds_a_squirrel)
     cr_assert_eq(b.side_count, side);
 }
 
+Test(item, squirrel_bottle_is_uncapped_by_default)
+{
+    struct battle b;
+
+    ready_with(&b, ITEM_SQUIRREL_BOTTLE);
+    cr_assert_eq(b.squirrels_left, -1);
+    cr_assert_eq(b.bottle_squirrels, 0);
+}
+
+Test(item, squirrel_bottle_needs_a_squirrel_in_stock)
+{
+    struct battle b;
+    struct move_result result;
+
+    ready_with(&b, ITEM_SQUIRREL_BOTTLE);
+    b.squirrels_left = 0;
+    result = battle_use_item(&b, ITEM_SQUIRREL_BOTTLE, 0, 1);
+    cr_assert_eq(result.status, MOVE_ERROR);
+    cr_assert_not_null(strstr(result.message, "stock"), "%s",
+        result.message);
+    b.squirrels_left = 1;
+    cr_assert_eq(battle_use_item(&b, ITEM_SQUIRREL_BOTTLE, 0, 0).status,
+        MOVE_DONE);
+    cr_assert_eq(b.squirrels_left, 0);
+    cr_assert_eq(b.bottle_squirrels, 1);
+}
+
 Test(item, scissors_destroy_a_host_card)
 {
     struct battle b;

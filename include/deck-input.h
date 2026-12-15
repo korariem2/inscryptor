@@ -33,6 +33,7 @@ struct deck_ui {
     size_t catalog_cursor;
     enum cost_type cost_type;
     struct text_entry entry;
+    struct catalog_filter filter;
     char status[MOVE_MESSAGE_SIZE];
 };
 

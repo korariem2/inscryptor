@@ -229,6 +229,63 @@ Test(sigil, host_fledgling_evolves_on_next_host_turn)
     cr_assert_eq(b.host_row[1].health, 2);
 }
 
+Test(sigil, fledgling_without_evolution_becomes_an_elder)
+{
+    struct battle b;
+
+    ready(&b);
+    put_player(&b, "wolf_cub", 1);
+    b.player_row[1].card.evolves_into[0] = '\0';
+    b.player_row[1].card.sigils |= SIGIL_AIRBORNE;
+    battle_ring_bell(&b, 0);
+    battle_host_end_turn(&b);
+    cr_assert_str_eq(b.player_row[1].card.name, "Elder Wolf Cub");
+    cr_assert_eq(b.player_row[1].card.attack, 2);
+    cr_assert_eq(b.player_row[1].card.health, 3);
+    cr_assert_eq(b.player_row[1].health, 3);
+    cr_assert_eq(b.player_row[1].card.sigils, (unsigned int)SIGIL_AIRBORNE);
+    cr_assert(log_has(&b, "Lane 2 Wolf Cub (player) evolved into Elder Wolf "
+        "Cub."));
+}
+
+Test(sigil, elder_name_is_cut_to_fit)
+{
+    struct battle b;
+
+    ready(&b);
+    put_player(&b, "wolf_cub", 0);
+    b.player_row[0].card.evolves_into[0] = '\0';
+    strcpy(b.player_row[0].card.name, "Abcdefghijklmnopqrstuvwxyz01234");
+    battle_ring_bell(&b, 0);
+    battle_host_end_turn(&b);
+    cr_assert_str_eq(b.player_row[0].card.name,
+        "Elder Abcdefghijklmnopqrstuvwxy");
+}
+
+static int nothing_available(const void *context, const char *card_id)
+{
+    (void)context;
+    (void)card_id;
+    return 0;
+}
+
+Test(sigil, host_fledgling_without_a_copy_becomes_an_elder)
+{
+    static const char *const ids[] = {"stoat", "stoat", "stoat", "stoat"};
+    struct battle b;
+
+    start_battle(&b, ids, 4, 0);
+    b.host_evolve = (struct evolve_check){nothing_available, NULL};
+    battle_host_place(&b, "wolf_cub", 0, 0, 0);
+    battle_host_end_turn(&b);
+    battle_draw(&b, DECK_SIDE, 0);
+    battle_ring_bell(&b, 0);
+    cr_assert_str_eq(b.host_row[0].card.name, "Elder Wolf Cub");
+    cr_assert_eq(b.host_row[0].card.health, 3);
+    cr_assert(log_has(&b, "Lane 1 Wolf Cub (host) evolved into Elder Wolf "
+        "Cub (no Wolf in stock)."));
+}
+
 Test(sigil, missing_evolution_is_logged)
 {
     struct battle b;

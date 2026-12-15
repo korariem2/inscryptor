@@ -109,6 +109,7 @@ int battle_start(struct battle *b, const struct card_db *db,
     b->warnings_on = 1;
     b->suffix = "";
     b->phase = PHASE_HOST_SETUP;
+    b->squirrels_left = -1;
     rng_seed(&b->rng, setup->seed);
     fill_deck(b, setup);
     deal_opening_hand(b);

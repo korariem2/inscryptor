@@ -23,8 +23,8 @@ int text_is_printable(const char *text);
 */
 int card_check_stats(const struct card *card, char *err, size_t err_size);
 /*
-** Fledgling needs an evolved form; an evolved form must be another card
-** of db. Returns 0, or -1 with a message in err.
+** An evolved form, if any, must be another card of db (a Fledgling
+** without one becomes an Elder). Returns 0, or -1 with a message in err.
 */
 int card_check_evolution(const struct card *card, const struct card_db *db,
     char *err, size_t err_size);

@@ -16,6 +16,7 @@
     #include "battle-log.h"
 
     #define LANE_COUNT 4
+    #define SQUIRREL_ID "squirrel"
     #define SCALE_LIMIT 5
     #define SIDE_DECK_SIZE 10
     #define OPENING_MAIN_CARDS 3
@@ -61,6 +62,10 @@ struct move_result {
     char message[MOVE_MESSAGE_SIZE];
 };
 
+/* A result with a printf-style message (for edits outside battles). */
+struct move_result move_result_make(enum move_status status,
+    const char *fmt, ...);
+
 /*
 ** What a battle starts with. deck[0] is the top of the deck.
 ** seed 0 keeps the deck in the given order (no shuffle).
@@ -74,11 +79,23 @@ struct battle_setup {
 };
 
 /*
+** squirrels_left: Squirrels the stock still has for Squirrel Bottle (-1:
+** no limit, the default; the app sets it). bottle_squirrels: Squirrels
+** that Squirrel Bottle added this battle.
 ** Main deck: main_deck[main_count - 1] is the top card.
 ** Scale: positive towards the host losing, negative towards the player.
 ** turn: player turn number (0 during host setup); the host turn that
 ** follows player turn N is host turn N.
 */
+/*
+** Asked before a host card evolves into its evolved form: 1 if a copy is
+** available. available NULL: always (the default; the app sets it).
+*/
+struct evolve_check {
+    int (*available)(const void *context, const char *card_id);
+    const void *context;
+};
+
 struct battle {
     const struct card_db *db;
     struct unit player_row[LANE_COUNT];
@@ -99,6 +116,9 @@ struct battle {
     int has_drawn;
     int skip_host_turn;
     int starvation_count;
+    int squirrels_left;
+    int bottle_squirrels;
+    struct evolve_check host_evolve;
     int warnings_on;
     const char *suffix;
     struct rng rng;

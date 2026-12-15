@@ -26,5 +26,18 @@ if [ "$code" -ne 84 ]; then
     fails=$((fails + 1))
 fi
 
-echo "cli: $((3 - fails))/3 checks passed"
+# A broken saves/stock.json stops the launch with 84 (in a scratch copy).
+scratch=$(mktemp -d)
+cp -r inscryptor data "$scratch/"
+mkdir "$scratch/saves"
+echo '{broken' > "$scratch/saves/stock.json"
+(cd "$scratch" && ./inscryptor </dev/null >/dev/null 2>&1)
+code=$?
+rm -rf "$scratch"
+if [ "$code" -ne 84 ]; then
+    echo "FAIL: broken stock file exits with $code, expected 84"
+    fails=$((fails + 1))
+fi
+
+echo "cli: $((4 - fails))/4 checks passed"
 [ "$fails" -eq 0 ]

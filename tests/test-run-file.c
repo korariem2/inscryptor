@@ -137,11 +137,11 @@ Test(run_file, card_errors_name_the_card)
         "\"name\": \"Stoat\", \"cost_type\": \"blood\", \"cost\": 1, "
         "\"attack\": 1, \"health\": 0, \"sigils\": [], \"evolves_into\": "
         "null}]}", "health");
-    expect_load_error("fledgling.json", "{\"version\": 1, \"lives\": 1, "
+    expect_load_error("evolution.json", "{\"version\": 1, \"lives\": 1, "
         "\"teeth\": 0, \"items\": [], \"deck\": [{\"id\": \"stoat\", "
         "\"name\": \"Stoat\", \"cost_type\": \"blood\", \"cost\": 1, "
         "\"attack\": 1, \"health\": 3, \"sigils\": [\"Fledgling\"], "
-        "\"evolves_into\": null}]}", "Fledgling");
+        "\"evolves_into\": \"ghost\"}]}", "ghost");
     remove_dir(dir);
 }
 

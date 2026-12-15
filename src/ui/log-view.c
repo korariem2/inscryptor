@@ -41,24 +41,36 @@ static void draw_log(const struct battle *b, unsigned int seed)
     }
 }
 
+static void draw_catalog_row(const struct card *card, size_t row,
+    int selected)
+{
+    if (selected)
+        attron(A_REVERSE);
+    mvprintw(QUEUE_Y + 1 + (int)row, LOG_COL, " %-20s %2d ATK %2d HP ",
+        card->name, card->attack, card->health);
+    if (selected)
+        attroff(A_REVERSE);
+}
+
+/* Cards with no copy available in the stock are not listed. */
 static void draw_catalog(const struct app *app)
 {
     const struct card_db *db = app->db;
+    const struct catalog_filter *filter = &app->battle_ui.filter;
     size_t cursor = app->battle_ui.catalog_cursor;
-    size_t first = cursor < CATALOG_ROWS ? 0 : cursor - CATALOG_ROWS + 1;
-    const struct card *card;
+    size_t at = catalog_place(filter, cursor);
+    size_t first = at < CATALOG_ROWS ? 0 : at - CATALOG_ROWS + 1;
+    size_t place = 0;
 
     attron(A_BOLD);
-    mvaddstr(QUEUE_Y, LOG_COL, "HOST CARD CATALOG");
+    mvaddstr(QUEUE_Y, LOG_COL, "HOST CARD CATALOG (cards in stock)");
     attroff(A_BOLD);
-    for (size_t i = 0; i < CATALOG_ROWS && first + i < db->count; i++) {
-        card = &db->cards[first + i];
-        if (first + i == cursor)
-            attron(A_REVERSE);
-        mvprintw(QUEUE_Y + 1 + (int)i, LOG_COL, " %-20s %2d ATK %2d HP ",
-            card->name, card->attack, card->health);
-        if (first + i == cursor)
-            attroff(A_REVERSE);
+    for (size_t i = 0; i < db->count; i++) {
+        if (catalog_hidden(filter, i))
+            continue;
+        if (place >= first && place < first + CATALOG_ROWS)
+            draw_catalog_row(&db->cards[i], place - first, i == cursor);
+        place++;
     }
     if (cursor < db->count)
         draw_card_box(QUEUE_Y + CATALOG_ROWS + 2, LOG_COL,

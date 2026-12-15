@@ -62,6 +62,32 @@ Test(deck_input, add_from_the_catalog, .init = setup_deck)
     cr_assert_neq(ui.status[0], '\0');
 }
 
+static int hide_stoat(const void *context, size_t index)
+{
+    (void)context;
+    return index == 1;
+}
+
+static int hide_all(const void *context, size_t index)
+{
+    (void)context;
+    (void)index;
+    return 1;
+}
+
+Test(deck_input, the_catalog_skips_hidden_cards, .init = setup_deck)
+{
+    ui.filter = (struct catalog_filter){hide_stoat, NULL};
+    press("a");
+    key(UI_KEY_DOWN);
+    key(UI_KEY_ENTER);
+    cr_assert_str_eq(run.deck[4].id, "wolf");
+    ui.filter = (struct catalog_filter){hide_all, NULL};
+    press("a");
+    cr_assert_eq(ui.mode, DECK_MODE_LIST);
+    cr_assert_not_null(strstr(ui.status, "No card"), "%s", ui.status);
+}
+
 Test(deck_input, remove_asks_first, .init = setup_deck)
 {
     key(UI_KEY_DOWN);
@@ -158,7 +184,8 @@ Test(deck_input, sigils_toggle_by_number, .init = setup_deck)
     cr_assert_eq(run.deck[0].sigils, (unsigned int)(SIGIL_AIRBORNE
         | SIGIL_BONE_KING));
     press("4");
-    cr_assert_not_null(strstr(ui.status, "evolved form"), "%s", ui.status);
+    cr_assert_eq(run.deck[0].sigils, (unsigned int)(SIGIL_AIRBORNE
+        | SIGIL_FLEDGLING | SIGIL_BONE_KING));
     cr_assert_eq(ui.mode, DECK_MODE_SIGILS);
     key(UI_KEY_ENTER);
     cr_assert_eq(ui.mode, DECK_MODE_LIST);

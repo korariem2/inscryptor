@@ -44,15 +44,15 @@ static void start_number(struct deck_ui *ui, enum deck_mode mode, int value)
 static void list_key(struct deck_ui *ui, struct run *run,
     const struct card_db *db, int key)
 {
-    (void)db;
     if (key == UI_KEY_UP && ui->cursor > 0)
         ui->cursor--;
     if (key == UI_KEY_DOWN && ui->cursor + 1 < run->deck_count)
         ui->cursor++;
-    if (key == 'a') {
-        ui->catalog_cursor = 0;
+    if (key == 'a' && catalog_settle(&ui->filter, db->count,
+        &ui->catalog_cursor))
         ui->mode = DECK_MODE_ADD;
-    }
+    else if (key == 'a')
+        to_list(ui, "No card has a copy available in the stock.");
     if (key == 'e')
         ui->mode = DECK_MODE_EDIT;
     if (key == 'x')
@@ -66,12 +66,13 @@ static void add_key(struct deck_ui *ui, struct run *run,
 {
     struct move_result result;
 
-    if (key == UI_KEY_UP && ui->catalog_cursor > 0)
-        ui->catalog_cursor--;
-    if (key == UI_KEY_DOWN && ui->catalog_cursor + 1 < db->count)
-        ui->catalog_cursor++;
+    catalog_key(&ui->filter, db->count, &ui->catalog_cursor, key);
     if (key != UI_KEY_ENTER || db->count == 0)
         return;
+    if (catalog_hidden(&ui->filter, ui->catalog_cursor)) {
+        to_list(ui, "No copy of that card left in the stock.");
+        return;
+    }
     result = run_deck_add(run, &db->cards[ui->catalog_cursor]);
     if (result.status == MOVE_DONE)
         ui->cursor = run->deck_count - 1;

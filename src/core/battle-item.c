@@ -29,6 +29,9 @@ static int item_error(const struct battle *b, enum item item, int lane,
         *result = move_error("No host card in lane %d to cut.", lane + 1);
     else if (item == ITEM_SQUIRREL_BOTTLE && b->hand_count >= HAND_MAX)
         *result = move_error("The hand is full.");
+    else if (item == ITEM_SQUIRREL_BOTTLE && b->squirrels_left == 0)
+        *result = move_error("No Squirrel card left in the stock for "
+            "Squirrel Bottle.");
     return result->status != MOVE_DONE;
 }
 
@@ -44,6 +47,9 @@ static void apply_item(struct battle *b, enum item item, int lane)
             "turn.");
     } else if (item == ITEM_SQUIRREL_BOTTLE) {
         b->hand[b->hand_count++] = *battle_squirrel(b);
+        b->bottle_squirrels++;
+        if (b->squirrels_left > 0)
+            b->squirrels_left--;
         battle_note(b, "Player used Squirrel Bottle: a Squirrel joins the "
             "hand.");
     } else {
