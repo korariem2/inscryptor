@@ -20,8 +20,7 @@ static const char *const PROMPTS[MODE_COUNT] = {
     [MODE_HOST_CARD] = "Host card: [Up/Down] choose, [Enter] confirm, "
         "[Esc] cancel",
     [MODE_HOST_ROW] = "Place it in: [f] front row   [u] queue   [Esc] cancel",
-    [MODE_HOST_LANE] = "In which lane? [1-4]   [Esc] cancel",
-    [MODE_QUIT] = "Quit Inscryptor? [y] yes   any other key: no"
+    [MODE_HOST_LANE] = "In which lane? [1-4]   [Esc] cancel"
 };
 
 static const char BATTLE_HELP[] = "Left/Right select card   d draw   "
@@ -79,7 +78,7 @@ static void draw_top_bar(const struct app *app)
     fill_items(b, items, sizeof(items));
     snprintf(line, sizeof(line), "%s| Turn %d, %s | Scale %+d P[%s]H "
         "| Bones %d | Items: %s | Seed %u",
-        app->ui.tab == TAB_BATTLE ? "[Battle] Settings " :
+        app->tab == TAB_BATTLE ? "[Battle] Settings " :
         "Battle [Settings] ", b->turn, phase_name(b->phase), b->scale,
         bar, b->bones, items, app->seed);
     attron(A_BOLD);
@@ -94,7 +93,7 @@ static void draw_warning(const struct app *app)
 
     attron(A_REVERSE | A_BOLD);
     mvprintw(y, x, "%-80s", "");
-    mvprintw(y + 1, x, "  RULE WARNING: %-64.64s", app->ui.warning);
+    mvprintw(y + 1, x, "  RULE WARNING: %-64.64s", app->battle_ui.warning);
     mvprintw(y + 2, x, "%-80s", "");
     mvprintw(y + 3, x, "  %-78s", "[o] override the rule   any other "
         "key: cancel the move");
@@ -106,7 +105,7 @@ static void draw_help(const struct app *app)
 {
     const struct battle *b = &app->battle;
 
-    if (app->ui.tab == TAB_SETTINGS)
+    if (app->tab == TAB_SETTINGS)
         mvaddstr(HELP_LINE, 0, SETTINGS_HELP);
     else if (b->phase == PHASE_OVER)
         mvprintw(HELP_LINE, 0, "Battle over: the %s wins.   n new battle   "
@@ -117,16 +116,19 @@ static void draw_help(const struct app *app)
 
 void draw_bars(const struct app *app)
 {
-    const char *prompt = PROMPTS[app->ui.mode];
+    const char *prompt = PROMPTS[app->battle_ui.mode];
+
+    if (app->quitting)
+        prompt = "Quit Inscryptor? [y] yes   any other key: no";
 
     draw_top_bar(app);
-    if (app->ui.mode == MODE_WARNING)
+    if (app->battle_ui.mode == MODE_WARNING)
         draw_warning(app);
     attron(A_BOLD);
     if (prompt != NULL)
         mvaddstr(STATUS_LINE, 0, prompt);
     else
-        mvaddstr(STATUS_LINE, 0, app->ui.status);
+        mvaddstr(STATUS_LINE, 0, app->battle_ui.status);
     attroff(A_BOLD);
     draw_help(app);
 }

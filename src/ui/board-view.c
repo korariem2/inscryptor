@@ -64,7 +64,7 @@ static void draw_row(const struct unit *row, int y, unsigned int marked)
 static void draw_hand(const struct app *app)
 {
     const struct battle *b = &app->battle;
-    size_t cursor = app->ui.hand_cursor;
+    size_t cursor = app->battle_ui.hand_cursor;
     size_t first = cursor < HAND_VISIBLE ? 0 : cursor - HAND_VISIBLE + 1;
 
     attron(A_BOLD);
@@ -81,8 +81,8 @@ void draw_board(const struct app *app)
     const struct battle *b = &app->battle;
     unsigned int marked = 0;
 
-    if (app->ui.mode == MODE_PLAY_SACRIFICE)
-        marked = app->ui.move.sacrifices;
+    if (app->battle_ui.mode == MODE_PLAY_SACRIFICE)
+        marked = app->battle_ui.move.sacrifices;
     draw_label(QUEUE_Y, "HOST QUEUE");
     draw_row(b->host_queue, QUEUE_Y + 1, 0);
     draw_label(HOST_Y, "HOST");

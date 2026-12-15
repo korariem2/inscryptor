@@ -10,20 +10,52 @@
 
     #include "battle-input.h"
     #include "deck-file.h"
+    #include "deck-input.h"
+    #include "inventory-input.h"
+    #include "run.h"
+
+enum app_tab {
+    TAB_BATTLE,
+    TAB_DECK,
+    TAB_INVENTORY,
+    TAB_SETTINGS,
+    TAB_COUNT
+};
 
 struct app {
     const struct card_db *db;
-    const struct starter_deck *deck;
+    const struct starter_deck *starter;
+    const char *save_dir;
+    struct run run;
     struct battle battle;
-    struct battle_ui ui;
     unsigned int seed;
-    int started;
+    int battle_recorded;
+    enum app_tab tab;
+    int quitting;
+    int quit;
+    struct battle_ui battle_ui;
+    struct deck_ui deck_ui;
+    struct inventory_ui inventory_ui;
+    char status[MOVE_MESSAGE_SIZE];
 };
 
 /*
-** Starts a new battle with the starter deck. A new battle keeps the
-** warnings setting and the open tab. Returns 0, or -1 if it cannot start.
+** Sets up the app with a new run and its first battle. starter, db and
+** save_dir must outlive app. Returns 0, or -1 if the battle cannot start.
+*/
+int app_init(struct app *app, const struct card_db *db,
+    const struct starter_deck *starter, unsigned int seed);
+/*
+** Starts a new battle with the run's deck. Keeps the warnings setting.
+** Returns 0, or -1 if it cannot start.
 */
 int app_start_battle(struct app *app, unsigned int seed);
+/* Replaces the run with a new one from the starter deck, then a battle. */
+int app_new_run(struct app *app, unsigned int seed);
+/*
+** Handles one key: tabs, quit, Settings, or the open tab. Then records a
+** finished battle in the run (once) and carries out inventory requests.
+*/
+void app_key(struct app *app, int key);
 
 #endif /* !APP_H_ */

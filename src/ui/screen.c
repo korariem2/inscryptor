@@ -51,7 +51,7 @@ static void draw_screen(const struct app *app)
             SCREEN_MIN_COLS, SCREEN_MIN_LINES, COLS, LINES);
         mvaddstr(1, 0, "Enlarge the window or reduce the font size. "
             "(Esc cancels a prompt, q then y quits)");
-    } else if (app->ui.tab == TAB_SETTINGS) {
+    } else if (app->tab == TAB_SETTINGS) {
         draw_settings(app);
         draw_bars(app);
     } else {
@@ -69,20 +69,14 @@ static int key_allowed(const struct app *app, int key)
         return 0;
     if (!is_too_small())
         return 1;
-    return key == 'q' || key == KEY_ESCAPE || app->ui.mode == MODE_QUIT;
+    return key == 'q' || key == KEY_ESCAPE || app->quitting;
 }
 
 static void handle_key(struct app *app, int key)
 {
     if (!key_allowed(app, key))
         return;
-    battle_ui_key(&app->ui, &app->battle, translate_key(key));
-    if (app->ui.new_battle && app_start_battle(app,
-        (unsigned int)time(NULL)) != 0) {
-        app->ui.new_battle = 0;
-        snprintf(app->ui.status, sizeof(app->ui.status),
-            "Cannot start a new battle.");
-    }
+    app_key(app, translate_key(key));
 }
 
 /* Runs until the host quits; -1 if input stops (no terminal, closed). */
@@ -90,7 +84,7 @@ static int run_loop(struct app *app)
 {
     int key;
 
-    while (!app->ui.quit) {
+    while (!app->quit) {
         draw_screen(app);
         key = getch();
         if (key == ERR)
