@@ -12,8 +12,11 @@ CC		=	gcc
 CFLAGS		=	-std=c11 -Wall -Wextra -Werror -Iinclude -Ilib/cjson
 DEPFLAGS	=	-MMD -MP
 
-SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c)
-SRC		=	src/main.c $(SRC_LIB)
+SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c) \
+			src/ui/battle-input.c src/ui/app.c
+SRC_CURSES	=	$(filter-out src/ui/battle-input.c src/ui/app.c, \
+			$(wildcard src/ui/*.c))
+SRC		=	src/main.c $(SRC_LIB) $(SRC_CURSES)
 OBJ		=	$(SRC:.c=.o)
 DEP		=	$(OBJ:.o=.d)
 TEST_SRC	=	$(wildcard tests/*.c)
@@ -26,7 +29,7 @@ all:	$(NAME)
 	$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 $(NAME):	$(OBJ) $(CJSON_OBJ)
-	$(CC) -o $(NAME) $(OBJ) $(CJSON_OBJ)
+	$(CC) -o $(NAME) $(OBJ) $(CJSON_OBJ) -lncurses
 
 # Vendored code: warnings shown but not turned into errors.
 $(CJSON_OBJ):	lib/cjson/cJSON.c lib/cjson/cJSON.h

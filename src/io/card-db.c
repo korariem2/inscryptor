@@ -5,12 +5,12 @@
 ** loading base cards from a JSON file
 */
 
-#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cJSON.h"
+#include "json-file.h"
 #include "card-db.h"
 
 #define STAT_MAX 99
@@ -38,30 +38,6 @@ static int fail(struct load_ctx *ctx, const char *fmt, ...)
     vsnprintf(ctx->err + len, ctx->err_size - (size_t)len, fmt, args);
     va_end(args);
     return -1;
-}
-
-static char *read_file(const char *path, struct load_ctx *ctx)
-{
-    FILE *file = fopen(path, "rb");
-    char *text = NULL;
-    long size;
-
-    if (file == NULL) {
-        fail(ctx, "cannot open %s: %s", path, strerror(errno));
-        return NULL;
-    }
-    if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) >= 0
-        && fseek(file, 0, SEEK_SET) == 0)
-        text = malloc((size_t)size + 1);
-    if (text != NULL && fread(text, 1, (size_t)size, file) == (size_t)size)
-        text[size] = '\0';
-    else {
-        free(text);
-        text = NULL;
-        fail(ctx, "cannot read %s", path);
-    }
-    fclose(file);
-    return text;
 }
 
 static int is_printable(const char *text)
@@ -249,38 +225,16 @@ static int parse_cards(const cJSON *root, struct card_db *db,
     return check_links(db, ctx);
 }
 
-/* Parses text; on error, says on which line the JSON breaks. */
-static cJSON *parse_json(const char *text, const char *path,
-    struct load_ctx *ctx)
-{
-    cJSON *root = cJSON_Parse(text);
-    const char *where;
-    int line = 1;
-
-    if (root != NULL)
-        return root;
-    where = cJSON_GetErrorPtr();
-    for (const char *c = text; where != NULL && c < where && *c; c++)
-        line += *c == '\n';
-    fail(ctx, "%s: invalid JSON near line %d", path, line);
-    return NULL;
-}
-
 int card_db_load(const char *path, struct card_db *db,
     char *err, size_t err_size)
 {
     struct load_ctx ctx = {err, err_size, -1, NULL};
-    char *text;
     cJSON *root;
     int status = -1;
 
     db->cards = NULL;
     db->count = 0;
-    text = read_file(path, &ctx);
-    if (text == NULL)
-        return -1;
-    root = parse_json(text, path, &ctx);
-    free(text);
+    root = json_file_load(path, err, err_size);
     if (root == NULL)
         return -1;
     status = parse_cards(root, db, &ctx);
