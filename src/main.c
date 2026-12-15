@@ -7,11 +7,15 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "card-db.h"
 #include "card-render.h"
+#include "deck-file.h"
+#include "views.h"
 
 #define EXIT_ERROR 84
 #define CARDS_PATH "data/cards.json"
+#define DECK_PATH "data/starter-deck.json"
 
 static int usage(const char *name)
 {
@@ -51,12 +55,53 @@ static int print_card(const char *id)
     return status;
 }
 
+static int start_app(struct app *app, struct card_db *db,
+    struct starter_deck *deck)
+{
+    char err[256] = {0};
+
+    if (card_db_load(CARDS_PATH, db, err, sizeof(err)) != 0) {
+        fprintf(stderr, "Cannot load cards: %s\n", err);
+        return -1;
+    }
+    if (deck_file_load(DECK_PATH, db, deck, err, sizeof(err)) != 0) {
+        fprintf(stderr, "Cannot load the starter deck %s: %s\n",
+            DECK_PATH, err);
+        return -1;
+    }
+    app->db = db;
+    app->deck = deck;
+    if (app_start_battle(app, (unsigned int)time(NULL)) != 0) {
+        fprintf(stderr, "Cannot start a battle with %s\n", DECK_PATH);
+        return -1;
+    }
+    return 0;
+}
+
+static int run_app(void)
+{
+    static struct app app;
+    static struct starter_deck deck;
+    struct card_db db = {0};
+    int status = EXIT_ERROR;
+
+    if (start_app(&app, &db, &deck) != 0) {
+        card_db_free(&db);
+        return EXIT_ERROR;
+    }
+    if (screen_run(&app) == 0)
+        status = 0;
+    else
+        fprintf(stderr, "Cannot run the terminal UI: run ./inscryptor "
+            "in an interactive terminal (TERM is set and supported).\n");
+    card_db_free(&db);
+    return status;
+}
+
 int main(int argc, char **argv)
 {
-    if (argc == 1) {
-        printf("UI not implemented yet (step 3)\n");
-        return 0;
-    }
+    if (argc == 1)
+        return run_app();
     if (argc == 3 && strcmp(argv[1], "--print-card") == 0)
         return print_card(argv[2]);
     return usage(argv[0]);
