@@ -70,11 +70,27 @@ static void list_saves(struct app *app)
     say(app, text);
 }
 
+/* After a load: a dropped battle, then a warning if over the stock. */
+static void say_loaded(struct app *app, const char *name, int dropped)
+{
+    char text[MOVE_MESSAGE_SIZE];
+    char over[STOCK_NAME_SIZE];
+    const char *note = dropped ? " (battle dropped)" : "";
+
+    if (stock_overused(&app->stock, &app->run, over, sizeof(over)))
+        snprintf(text, sizeof(text), "Loaded \"%s\"%s. Warning: it uses "
+            "more %s than the stock holds.", name, note, over);
+    else
+        snprintf(text, sizeof(text), "Loaded \"%s\"%s. Press n in the "
+            "Battle tab to start a battle.", name, note);
+    say(app, text);
+}
+
 static void load_run(struct app *app, const char *name)
 {
     char path[SAVE_PATH_SIZE];
     char text[MOVE_MESSAGE_SIZE] = {0};
-    char over[STOCK_NAME_SIZE];
+    int dropped = app_battle_in_progress(app);
 
     if (save_path(app->save_dir, name, path, sizeof(path)) != 0
         || run_file_load(path, app->db, &app->run, text,
@@ -84,13 +100,7 @@ static void load_run(struct app *app, const char *name)
     }
     deck_ui_init(&app->deck_ui);
     app->battle_active = 0;
-    if (stock_overused(&app->stock, &app->run, over, sizeof(over)))
-        snprintf(text, sizeof(text), "Loaded \"%s\". Warning: it uses more "
-            "%s than the stock holds.", name, over);
-    else
-        snprintf(text, sizeof(text), "Loaded \"%s\". Press n in the Battle "
-            "tab to start a battle.", name);
-    say(app, text);
+    say_loaded(app, name, dropped);
 }
 
 /* Makes the folder holding path (the part before the last '/'). */
@@ -120,12 +130,24 @@ void app_save_stock(struct app *app)
         "The stock is NOT saved: %.100s", err);
 }
 
+/* A battle in progress is dropped: the host is told, no life is lost. */
+static void end_run(struct app *app)
+{
+    char text[MOVE_MESSAGE_SIZE];
+    const char *start = app_battle_in_progress(app) ? "The run ended "
+        "(battle dropped). A new run starts from the starter deck."
+        : "The run ended. A new run starts from the starter deck.";
+
+    app_new_run(app);
+    app_new_run_note(app, start, text, sizeof(text));
+    say(app, text);
+}
+
 void app_do_request(struct app *app)
 {
     struct inventory_ui *ui = &app->inventory_ui;
     enum inventory_request request = ui->request;
     char name[SAVE_NAME_SIZE];
-    char text[MOVE_MESSAGE_SIZE];
 
     snprintf(name, sizeof(name), "%s", ui->request_name);
     ui->request = REQUEST_NONE;
@@ -135,10 +157,6 @@ void app_do_request(struct app *app)
         list_saves(app);
     if (request == REQUEST_LOAD)
         load_run(app, name);
-    if (request == REQUEST_END_RUN) {
-        app_new_run(app);
-        app_new_run_note(app, "The run ended. A new run starts from the "
-            "starter deck.", text, sizeof(text));
-        say(app, text);
-    }
+    if (request == REQUEST_END_RUN)
+        end_run(app);
 }

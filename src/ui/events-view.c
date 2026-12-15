@@ -15,9 +15,10 @@
 static const char *const EVENT_LINES[] = {
     "1 Sacrifice: a card gives all its sigils to another, then leaves the "
         "deck.",
-    "2 Campfire: +1 ATK or +1 HP; again on the same card: 1 in 2 it is "
-        "destroyed.",
-    "3 Items: the player takes 1 of up to 3 items (3 items at most).",
+    "2 Campfire (once between battles): +1 ATK or HP; again: 1 in 2 the "
+        "card is destroyed.",
+    "3 Items: the player takes 1 of up to 3 items (the offer stays until "
+        "then).",
     "4 Duplicate: a copy of a deck card; none in stock: 3 teeth instead.",
     "5 Merge: two copies of the same card become one (ATK, HP and sigils "
         "added)."

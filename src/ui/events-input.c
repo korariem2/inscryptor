@@ -14,6 +14,12 @@ void events_ui_init(struct events_ui *ui)
     memset(ui, 0, sizeof(*ui));
 }
 
+void events_ui_new_battle(struct events_ui *ui)
+{
+    ui->campfire_used = 0;
+    ui->offer_count = 0;
+}
+
 static void to_menu(struct events_ui *ui, const char *status)
 {
     ui->mode = EVENTS_MODE_MENU;
@@ -36,8 +42,9 @@ static void start_items(struct events_ui *ui, const struct events_context *ctx)
             "%d items.", ITEM_MAX);
         return;
     }
-    ui->offer_count = event_items_offer(ctx->stock, ctx->run, ctx->rng,
-        ui->offer);
+    if (ui->offer_count == 0)
+        ui->offer_count = event_items_offer(ctx->stock, ctx->run, ctx->rng,
+            ui->offer);
     if (ui->offer_count == 0) {
         to_menu(ui, "No item has a copy available in the stock.");
         return;
@@ -61,7 +68,9 @@ static void menu_key(struct events_ui *ui, const struct events_context *ctx,
     ui->cursor = 0;
     if (key == '1')
         start_pick(ui, EVENT_SACRIFICE, "Sacrifice: pick the donor.");
-    if (key == '2')
+    if (key == '2' && ui->campfire_used)
+        to_menu(ui, "The campfire is visited once between two battles.");
+    else if (key == '2')
         start_pick(ui, EVENT_CAMPFIRE, "Campfire: pick a card.");
     if (key == '3')
         start_items(ui, ctx);
@@ -142,6 +151,8 @@ static void campfire_key(struct events_ui *ui,
         return;
     result = event_campfire(ctx->run, &ui->visit, key == 'a' ?
         CAMPFIRE_ATTACK : CAMPFIRE_HEALTH, ctx->rng);
+    if (result.status == MOVE_DONE)
+        ui->campfire_used = 1;
     if (ui->visit.destroyed)
         to_menu(ui, result.message);
     else
@@ -152,11 +163,14 @@ static void items_key(struct events_ui *ui, const struct events_context *ctx,
     int key)
 {
     size_t choice = (size_t)(key - '1');
+    struct move_result result;
 
     if (key < '1' || choice >= ui->offer_count)
         return;
-    to_menu(ui, event_items_take(ctx->run, ctx->stock,
-        ui->offer[choice]).message);
+    result = event_items_take(ctx->run, ctx->stock, ui->offer[choice]);
+    if (result.status == MOVE_DONE)
+        ui->offer_count = 0;
+    to_menu(ui, result.message);
 }
 
 void events_ui_key(struct events_ui *ui, const struct events_context *ctx,

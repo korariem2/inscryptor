@@ -46,10 +46,16 @@ struct events_ui {
     struct campfire_visit visit;
     enum item offer[ITEM_OFFER_COUNT];
     size_t offer_count;
+    int campfire_used;
     char status[MOVE_MESSAGE_SIZE];
 };
 
 void events_ui_init(struct events_ui *ui);
+/*
+** A battle starts: the campfire can be visited again and the next Items
+** event draws a new offer.
+*/
+void events_ui_new_battle(struct events_ui *ui);
 void events_ui_key(struct events_ui *ui, const struct events_context *ctx,
     int key);
 

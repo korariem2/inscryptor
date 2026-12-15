@@ -96,8 +96,18 @@ int app_begin_battle(struct app *app)
         return begin_outcome(app, note, "Cannot start a battle: "
             CARDS_FILE " needs a \"" SQUIRREL_ID "\" card.", -1);
     app->next_seed++;
+    events_ui_new_battle(&app->events_ui);
     app_refresh_caps(app);
     return begin_outcome(app, note, "A new battle starts.", 0);
+}
+
+/* Host evolutions: 1 if the stock has a copy of the card (or no caps). */
+static int card_available(const void *context, const char *card_id)
+{
+    const struct app *app = context;
+
+    return stock_card_available(&app->stock, &app->run, &app->battle,
+        card_id) != 0;
 }
 
 /* Catalog filter: a card with no copy available is hidden. */
@@ -117,9 +127,11 @@ void app_refresh_caps(struct app *app)
 
     app->battle_ui.filter = filter;
     app->deck_ui.filter = filter;
-    if (app_battle_in_progress(app))
-        app->battle.squirrels_left = stock_card_available(&app->stock,
-            &app->run, &app->battle, SQUIRREL_ID);
+    if (!app_battle_in_progress(app))
+        return;
+    app->battle.squirrels_left = stock_card_available(&app->stock, &app->run,
+        &app->battle, SQUIRREL_ID);
+    app->battle.host_evolve = (struct evolve_check){card_available, app};
 }
 
 int app_start_battle(struct app *app, unsigned int seed)

@@ -109,6 +109,41 @@ Test(events_input, a_burnt_card_ends_the_campfire, .init = setup_events)
     cr_assert_not_null(strstr(ui.status, "destroyed"), "%s", ui.status);
 }
 
+Test(events_input, one_campfire_visit_between_battles, .init = setup_events)
+{
+    press("2");
+    pick(0);
+    key(UI_KEY_ESC);
+    press("2");
+    cr_assert_eq(ui.mode, EVENTS_MODE_PICK, "no upgrade: not a visit");
+    pick(0);
+    press("h");
+    key(UI_KEY_ENTER);
+    press("2");
+    cr_assert_eq(ui.mode, EVENTS_MODE_MENU);
+    cr_assert_not_null(strstr(ui.status, "once"), "%s", ui.status);
+    events_ui_new_battle(&ui);
+    press("2");
+    cr_assert_eq(ui.mode, EVENTS_MODE_PICK);
+}
+
+Test(events_input, the_items_offer_stays, .init = setup_events)
+{
+    enum item first[ITEM_OFFER_COUNT];
+
+    press("3");
+    memcpy(first, ui.offer, sizeof(first));
+    for (int i = 0; i < 5; i++) {
+        key(UI_KEY_ESC);
+        press("3");
+        cr_assert(memcmp(first, ui.offer, sizeof(first)) == 0, "reroll %d",
+            i);
+    }
+    key(UI_KEY_ESC);
+    events_ui_new_battle(&ui);
+    cr_assert_eq(ui.offer_count, 0);
+}
+
 Test(events_input, items_flow, .init = setup_events)
 {
     press("3");

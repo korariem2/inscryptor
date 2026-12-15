@@ -399,3 +399,61 @@ Test(app, a_new_run_over_the_stock_warns, .init = setup_app)
     cr_assert_not_null(strstr(app.inventory_ui.status, "more Stoat"), "%s",
         app.inventory_ui.status);
 }
+
+Test(app, a_battle_opens_the_campfire_again, .init = setup_app)
+{
+    go_to(TAB_EVENTS);
+    press("2");
+    app_key(&app, UI_KEY_ENTER);
+    press("h");
+    app_key(&app, UI_KEY_ENTER);
+    go_to(TAB_BATTLE);
+    begin();
+    lose_battle();
+    go_to(TAB_EVENTS);
+    press("2");
+    cr_assert_eq(app.events_ui.mode, EVENTS_MODE_PICK, "%s",
+        app.events_ui.status);
+}
+
+Test(app, loading_during_a_battle_says_it_is_dropped, .init = setup_app)
+{
+    app.save_dir = fresh_dir("app-drop", dir, sizeof(dir));
+    go_to(TAB_INVENTORY);
+    press("skeep");
+    app_key(&app, UI_KEY_ENTER);
+    go_to(TAB_BATTLE);
+    begin();
+    go_to(TAB_INVENTORY);
+    press("l");
+    app_key(&app, UI_KEY_ENTER);
+    press("y");
+    cr_assert_not(app.battle_active);
+    cr_assert_not_null(strstr(app.inventory_ui.status, "dropped"), "%s",
+        app.inventory_ui.status);
+    remove_dir(dir);
+}
+
+Test(app, ending_the_run_during_a_battle_says_so, .init = setup_app)
+{
+    begin();
+    go_to(TAB_INVENTORY);
+    press("xy");
+    cr_assert_not(app.battle_active);
+    cr_assert_not_null(strstr(app.inventory_ui.status, "dropped"), "%s",
+        app.inventory_ui.status);
+}
+
+Test(app, host_evolution_follows_the_stock, .init = setup_app)
+{
+    struct card wolf_cub = test_card("wolf_cub");
+
+    cap_cards(1, 10);
+    stock_add_card(&app.stock, 0, &wolf_cub, 2);
+    begin();
+    cr_assert_not_null(app.battle.host_evolve.available);
+    cr_assert_not(app.battle.host_evolve.available(app.battle.host_evolve
+        .context, "wolf"));
+    cr_assert(app.battle.host_evolve.available(app.battle.host_evolve
+        .context, "wolf_cub"));
+}

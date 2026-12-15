@@ -87,6 +87,15 @@ struct battle_setup {
 ** turn: player turn number (0 during host setup); the host turn that
 ** follows player turn N is host turn N.
 */
+/*
+** Asked before a host card evolves into its evolved form: 1 if a copy is
+** available. available NULL: always (the default; the app sets it).
+*/
+struct evolve_check {
+    int (*available)(const void *context, const char *card_id);
+    const void *context;
+};
+
 struct battle {
     const struct card_db *db;
     struct unit player_row[LANE_COUNT];
@@ -109,6 +118,7 @@ struct battle {
     int starvation_count;
     int squirrels_left;
     int bottle_squirrels;
+    struct evolve_check host_evolve;
     int warnings_on;
     const char *suffix;
     struct rng rng;
