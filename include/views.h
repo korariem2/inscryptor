@@ -8,9 +8,8 @@
 #ifndef VIEWS_H_
     #define VIEWS_H_
 
-    #include "battle-input.h"
+    #include "app.h"
     #include "card-render.h"
-    #include "deck-file.h"
 
     #define SCREEN_MIN_COLS 160
     #define SCREEN_MIN_LINES 63
@@ -25,18 +24,10 @@
     #define STATUS_LINE 61
     #define HELP_LINE 62
 
-struct app {
-    const struct card_db *db;
-    const struct starter_deck *deck;
-    struct battle battle;
-    struct battle_ui ui;
-    unsigned int seed;
-    int started;
-};
-
-/* Starts a new battle with the starter deck; keeps the warnings setting. */
-int app_start_battle(struct app *app, unsigned int seed);
-/* Runs the terminal UI until the host quits. Returns 0, or -1. */
+/*
+** Runs the terminal UI until the host quits. Returns 0, or -1 when
+** there is no usable terminal or its input stops.
+*/
 int screen_run(struct app *app);
 
 /* Drawing (ncurses), one entry point per screen area. */

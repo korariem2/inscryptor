@@ -53,7 +53,11 @@ Test(deck_file, broken_files_are_refused_with_a_message)
     expect_error(FIXTURE("cards-invalid-json.json"), "invalid JSON");
     expect_error(FIXTURE("starter-unknown-card.json"), "dragon");
     expect_error(FIXTURE("starter-unknown-item.json"), "Magnifier");
-    expect_error(FIXTURE("starter-too-many-items.json"), "items");
+    expect_error(FIXTURE("starter-too-many-items.json"), "too many items");
+    expect_error(FIXTURE("starter-too-many-cards.json"), "too many cards");
+    expect_error(FIXTURE("starter-card-not-text.json"), "card id");
+    expect_error(FIXTURE("starter-items-not-list.json"), "list of names");
+    expect_error(FIXTURE("starter-item-not-text.json"), "(not text)");
     expect_error(FIXTURE("starter-empty-deck.json"), "empty");
     expect_error(FIXTURE("starter-no-deck.json"), "\"deck\"");
 }

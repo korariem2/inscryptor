@@ -66,7 +66,7 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 
 ### Battle tab: layout and keys
 - Layout: top bar (tabs, turn, phase, scale, bones, items, seed); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling); the log on the right; a status line and a key help line at the bottom.
-- Keys: `Tab` switch tab, `q` quit, `Esc` cancel. `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle. Warning popup: `o` override, any other key cancels. Settings: `w` toggles warnings.
+- Keys: `Tab` switch tab, `q` quit (`y` confirms), `Esc` cancel. `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle. Warning popup: `o` override, any other key cancels. Settings: `w` toggles warnings.
 
 ### Card display (text only for now)
 Fixed width of 25 characters. Names longer than the space end with `..`. No portraits: the portrait area stays blank. Cost is shown as `[1 BLD]`, `[3 BNS]` or `[FREE]`. Sigils are listed comma-separated on two lines (`Airborne, Mighty Leap`), cut with `..` past that.
@@ -107,7 +107,7 @@ Do not build or suggest these unless asked:
 - Data: JSON files. `data/cards.json` = seed of base cards (committed, the host reviews it). `data/starter-deck.json` = the deck and items used by the Battle tab until Step 4 brings runs. Saves and stock go to `saves/` (git-ignored).
 - Randomness (fair hand, shuffles, campfire risk) goes through a seeded random generator so tests are reproducible.
 - Build: `make` produces `./inscryptor`. Also `make clean`, `make fclean`, `make re`.
-- Run: `./inscryptor` (Battle tab needs a terminal of at least 160 x 62 characters; smaller shows a message).
+- Run: `./inscryptor` (Battle tab needs a terminal of at least 160 x 63 characters; smaller shows a message).
 - Tests: `make tests_run` (Criterion). Must pass before any PR.
 - Target: Linux first.
 
@@ -183,6 +183,6 @@ Do not build or suggest these unless asked:
 - 11/12: Battle rules for Step 2: draw on turn 1, the app picks drawn cards, host setup phase, Starvation card when both decks are empty. (origin: host, Step 2 planning)
 - 11/12: Proposed by the agent, accepted with the Step 2 plan: warning/error split, Fledgling timing, Bifurcated edges, Mighty Leap blocking, the battle ends the moment the scale hits 5. (origin: Step 2 plan)
 - 11/12: After the Step 2 review: ending a turn that is not yours stays an error; a second Hourglass while one is active is a warning; Scissors cut the front row only; log lines name each card's side. (origin: host, reviewer findings)
+- 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)
 - 15/12: Code style stays the light Epitech style in this repo, even though the host's global instructions ask for the full style elsewhere. (origin: host, Step 3 planning)
 - 15/12: Battle tab: moves by keys and selection (no typed commands); full 25x14 cards on the board. (origin: host, Step 3 planning)
-- 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)

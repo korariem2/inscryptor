@@ -26,9 +26,9 @@ static const char *const PROMPTS[MODE_COUNT] = {
 
 static const char BATTLE_HELP[] = "Left/Right select card   d draw   "
     "p play   b ring the bell   i item   h host card   e end host turn "
-    "or setup   Tab settings   q quit";
+    "or setup   Tab settings   q quit (y confirms)";
 static const char SETTINGS_HELP[] = "w toggle rule warnings   "
-    "Tab back to the battle   q quit";
+    "Tab back to the battle   q quit (y confirms)";
 
 static const char *phase_name(enum phase phase)
 {
@@ -41,7 +41,10 @@ static const char *phase_name(enum phase phase)
     return "battle over";
 }
 
-/* 11 slots for -5..+5, '|' in the middle, '#' where the scale is. */
+/*
+** 11 slots for -5..+5, '|' in the middle, '#' where the scale is.
+** Drawn as P[...]H: the side the '#' reaches 5 toward loses.
+*/
 static void fill_scale_bar(int scale, char *bar)
 {
     int at = scale + SCALE_LIMIT;
@@ -70,15 +73,17 @@ static void draw_top_bar(const struct app *app)
     const struct battle *b = &app->battle;
     char bar[2 * SCALE_LIMIT + 2];
     char items[64];
+    char line[256];
 
     fill_scale_bar(b->scale, bar);
     fill_items(b, items, sizeof(items));
-    attron(A_BOLD);
-    mvprintw(0, 0, "%s | Turn %d, %s | Scale %+d [%s] host loses at +5, "
-        "player at -5 | Bones %d | Items: %s | Seed %u",
-        app->ui.tab == TAB_BATTLE ? "[Battle]  Settings " :
-        " Battle  [Settings]", b->turn, phase_name(b->phase), b->scale,
+    snprintf(line, sizeof(line), "%s| Turn %d, %s | Scale %+d P[%s]H "
+        "| Bones %d | Items: %s | Seed %u",
+        app->ui.tab == TAB_BATTLE ? "[Battle] Settings " :
+        "Battle [Settings] ", b->turn, phase_name(b->phase), b->scale,
         bar, b->bones, items, app->seed);
+    attron(A_BOLD);
+    mvaddnstr(0, 0, line, SCREEN_MIN_COLS);
     attroff(A_BOLD);
 }
 

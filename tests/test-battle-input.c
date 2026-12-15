@@ -229,11 +229,11 @@ Test(input, items_by_number_and_scissors_by_lane)
     cr_assert_eq(ui.mode, MODE_ITEM_LANE);
     press(&ui, &b, "3");
     cr_assert_not(b.host_row[2].present);
+    press(&ui, &b, "i2");
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_str_eq(ui.status, "No item in slot 2.");
     press(&ui, &b, "i1");
     cr_assert_eq(b.scale, 1);
-    press(&ui, &b, "i1");
-    cr_assert_eq(ui.mode, MODE_NORMAL);
-    cr_assert_neq(ui.status[0], '\0');
 }
 
 Test(input, hand_cursor_stays_in_the_hand)
@@ -313,4 +313,105 @@ Test(input, new_battle_only_once_it_is_over)
     cr_assert_str_eq(ui.status, "The battle is over.");
     press(&ui, &b, "n");
     cr_assert_eq(ui.new_battle, 1);
+}
+
+Test(input, override_replays_the_bell)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    start_battle(&b, STOATS, 4, 1);
+    battle_ui_init(&ui);
+    press(&ui, &b, "b");
+    cr_assert_eq(ui.mode, MODE_WARNING);
+    cr_assert_eq(b.phase, PHASE_PLAYER_TURN);
+    press(&ui, &b, "o");
+    cr_assert_eq(b.phase, PHASE_HOST_TURN);
+    cr_assert(log_has(&b, "Player rang the bell. [override]"));
+}
+
+Test(input, escape_cancels_the_late_prompts)
+{
+    static const enum item items[] = {ITEM_SCISSORS};
+    struct battle_ui ui;
+    struct battle b;
+
+    start_battle_with_items(&b, items, 1);
+    battle_ui_init(&ui);
+    press(&ui, &b, "i1");
+    cr_assert_eq(ui.mode, MODE_ITEM_LANE);
+    battle_ui_key(&ui, &b, UI_KEY_ESC);
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    press(&ui, &b, "h");
+    battle_ui_key(&ui, &b, UI_KEY_ENTER);
+    press(&ui, &b, "f");
+    cr_assert_eq(ui.mode, MODE_HOST_LANE);
+    battle_ui_key(&ui, &b, UI_KEY_ESC);
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_eq(b.item_count, 1);
+}
+
+Test(input, escape_and_tab_cancel_the_warning)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    play_stoat_without_blood(&ui, &b);
+    battle_ui_key(&ui, &b, UI_KEY_ESC);
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_not(b.player_row[0].present);
+    press(&ui, &b, "p1");
+    battle_ui_key(&ui, &b, UI_KEY_ENTER);
+    cr_assert_eq(ui.mode, MODE_WARNING);
+    battle_ui_key(&ui, &b, UI_KEY_TAB);
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_eq(ui.tab, TAB_BATTLE);
+    cr_assert_not(b.player_row[0].present);
+}
+
+Test(input, tab_is_ignored_inside_a_prompt)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    press(&ui, &b, "p");
+    battle_ui_key(&ui, &b, UI_KEY_TAB);
+    cr_assert_eq(ui.tab, TAB_BATTLE);
+    cr_assert_eq(ui.mode, MODE_PLAY_LANE);
+}
+
+Test(input, ending_the_host_turn_out_of_turn_is_an_error)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    press(&ui, &b, "e");
+    cr_assert_eq(b.phase, PHASE_PLAYER_TURN);
+    cr_assert_neq(ui.status[0], '\0');
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+}
+
+Test(input, quit_from_the_settings_tab)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    battle_ui_key(&ui, &b, UI_KEY_TAB);
+    press(&ui, &b, "qy");
+    cr_assert_eq(ui.quit, 1);
+}
+
+Test(input, item_key_without_items_is_refused_at_once)
+{
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    b.item_count = 0;
+    press(&ui, &b, "i");
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_str_eq(ui.status, "No items left.");
 }

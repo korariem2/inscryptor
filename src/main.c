@@ -65,7 +65,8 @@ static int start_app(struct app *app, struct card_db *db,
         return -1;
     }
     if (deck_file_load(DECK_PATH, db, deck, err, sizeof(err)) != 0) {
-        fprintf(stderr, "Cannot load the starter deck: %s\n", err);
+        fprintf(stderr, "Cannot load the starter deck %s: %s\n",
+            DECK_PATH, err);
         return -1;
     }
     app->db = db;
@@ -84,8 +85,15 @@ static int run_app(void)
     struct card_db db = {0};
     int status = EXIT_ERROR;
 
-    if (start_app(&app, &db, &deck) == 0 && screen_run(&app) == 0)
+    if (start_app(&app, &db, &deck) != 0) {
+        card_db_free(&db);
+        return EXIT_ERROR;
+    }
+    if (screen_run(&app) == 0)
         status = 0;
+    else
+        fprintf(stderr, "Cannot run the terminal UI: run ./inscryptor "
+            "in an interactive terminal (TERM is set and supported).\n");
     card_db_free(&db);
     return status;
 }

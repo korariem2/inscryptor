@@ -115,7 +115,9 @@ static void action_key(struct battle_ui *ui, struct battle *b, int key)
         to_normal(ui, "The hand is empty.");
     else if (key == 'p')
         start_move(ui, ACTION_PLAY, MODE_PLAY_LANE);
-    if (key == 'i')
+    if (key == 'i' && b->item_count == 0)
+        to_normal(ui, "No items left.");
+    else if (key == 'i')
         start_move(ui, ACTION_ITEM, MODE_ITEM);
     if (key == 'h')
         start_move(ui, ACTION_HOST_PLACE, MODE_HOST_CARD);
