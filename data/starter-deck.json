@@ -1,0 +1,6 @@
+{
+  "deck": ["stoat", "stoat", "bullfrog", "sparrow", "wolf_cub", "wolf",
+           "raven_egg", "adder", "black_goat", "cat", "mantis", "grizzly",
+           "opossum", "coyote"],
+  "items": ["Pliers", "Hourglass", "Scissors"]
+}
