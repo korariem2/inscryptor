@@ -203,11 +203,10 @@ Test(run, bad_edits_are_refused, .init = setup_run)
     cr_assert(memcmp(&before, &run.deck[0], sizeof(before)) == 0);
 }
 
-Test(run, fledgling_needs_an_evolved_form, .init = setup_run)
+Test(run, fledgling_needs_no_evolved_form, .init = setup_run)
 {
-    assert_refused(run_card_toggle_sigil(&run, 0, SIGIL_FLEDGLING),
-        "evolved form");
-    cr_assert_eq(run.deck[0].sigils, 0u);
+    assert_done(run_card_toggle_sigil(&run, 0, SIGIL_FLEDGLING));
+    cr_assert_eq(run.deck[0].sigils, (unsigned int)SIGIL_FLEDGLING);
     assert_done(run_card_toggle_sigil(&run, 2, SIGIL_FLEDGLING));
     cr_assert_eq(run.deck[2].sigils, 0u);
     cr_assert_str_eq(run.deck[2].evolves_into, "wolf");

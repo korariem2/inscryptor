@@ -81,13 +81,9 @@ static void load_run(struct app *app, const char *name)
         return;
     }
     deck_ui_init(&app->deck_ui);
-    if (app_start_battle(app, app->seed + 1) != 0) {
-        say(app, "Loaded, but a battle cannot start: " CARDS_FILE " needs "
-            "a \"squirrel\" card.");
-        return;
-    }
-    snprintf(text, sizeof(text), "Loaded \"%s\": a new battle starts.",
-        name);
+    app->battle_active = 0;
+    snprintf(text, sizeof(text), "Loaded \"%s\". Press n in the Battle tab "
+        "to start a battle.", name);
     say(app, text);
 }
 
@@ -105,9 +101,8 @@ void app_do_request(struct app *app)
         list_saves(app);
     if (request == REQUEST_LOAD)
         load_run(app, name);
-    if (request == REQUEST_END_RUN && app_new_run(app, app->seed + 1) == 0)
+    if (request == REQUEST_END_RUN) {
+        app_new_run(app);
         say(app, "The run ended. A new run starts from the starter deck.");
-    else if (request == REQUEST_END_RUN)
-        say(app, "The run ended, but a battle cannot start: " CARDS_FILE
-            " needs a \"squirrel\" card.");
+    }
 }

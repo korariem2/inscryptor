@@ -11,7 +11,7 @@
 #include "views.h"
 
 static const char *const TAB_NAMES[TAB_COUNT] = {"Battle", "Deck",
-    "Inventory", "Settings"};
+    "Inventory", "Events", "Stock", "Settings"};
 
 static const char *const HELP[TAB_COUNT] = {
     "Left/Right select card   d draw   p play   b ring the bell   i item   "
@@ -19,6 +19,10 @@ static const char *const HELP[TAB_COUNT] = {
     "Up/Down select   a add   x remove   r reset   e edit (name, ATK, HP, "
         "cost, sigils)   Tab next tab   q quit",
     "+/- teeth   s save   l load   x end run   Tab next tab   q quit",
+    "1 Sacrifice   2 Campfire   3 Items   4 Duplicate   5 Merge   "
+        "Tab next tab   q quit",
+    "Up/Down select   k new category   a new entry   +/- quantity   "
+        "x remove   r rename category   Tab next tab   q quit",
     "w toggle rule warnings   Tab next tab   q quit"
 };
 

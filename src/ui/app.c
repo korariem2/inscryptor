@@ -9,16 +9,40 @@
 #include <string.h>
 #include "app.h"
 #include "run-file.h"
+#include "stock-file.h"
 
-int app_init(struct app *app, const struct card_db *db,
+void app_init(struct app *app, const struct card_db *db,
     const struct starter_deck *starter, unsigned int seed)
 {
     memset(app, 0, sizeof(*app));
     app->db = db;
     app->starter = starter;
     app->save_dir = SAVE_DIR;
+    snprintf(app->stock_path, sizeof(app->stock_path), "%s/%s", SAVE_DIR,
+        STOCK_FILE);
+    stock_init(&app->stock);
     app->battle.warnings_on = 1;
-    return app_new_run(app, seed);
+    app->seed = seed;
+    rng_seed(&app->events_rng, seed);
+    events_ui_init(&app->events_ui);
+    stock_ui_init(&app->stock_ui);
+    app_new_run(app);
+}
+
+int app_battle_in_progress(const struct app *app)
+{
+    return app->battle_active && app->battle.phase != PHASE_OVER;
+}
+
+int app_begin_battle(struct app *app)
+{
+    (void)app;
+    return -1;
+}
+
+void app_refresh_caps(struct app *app)
+{
+    (void)app;
 }
 
 int app_start_battle(struct app *app, unsigned int seed)
@@ -36,19 +60,20 @@ int app_start_battle(struct app *app, unsigned int seed)
     return 0;
 }
 
-int app_new_run(struct app *app, unsigned int seed)
+void app_new_run(struct app *app)
 {
     run_new(&app->run, app->starter);
     deck_ui_init(&app->deck_ui);
     inventory_ui_init(&app->inventory_ui);
-    return app_start_battle(app, seed);
+    app->battle_active = 0;
 }
 
 static void record_battle(struct app *app)
 {
     char line[MOVE_MESSAGE_SIZE];
 
-    if (app->battle.phase != PHASE_OVER || app->battle_recorded)
+    if (!app->battle_active || app->battle.phase != PHASE_OVER
+        || app->battle_recorded)
         return;
     if (run_end_battle(&app->run, &app->battle, line, sizeof(line)) != 0)
         return;
@@ -58,29 +83,7 @@ static void record_battle(struct app *app)
     app->battle_recorded = 1;
 }
 
-static void next_battle(struct app *app)
-{
-    int over = run_is_over(&app->run);
-    int status;
-
-    app->battle_ui.new_battle = 0;
-    if (over)
-        status = app_new_run(app, app->seed + 1);
-    else
-        status = app_start_battle(app, app->seed + 1);
-    if (status != 0)
-        snprintf(app->battle_ui.status, sizeof(app->battle_ui.status),
-            "Cannot start a battle: %s needs a \"squirrel\" card.",
-            CARDS_FILE);
-    else
-        snprintf(app->battle_ui.status, sizeof(app->battle_ui.status), "%s",
-            over ? "The run was over: a new run starts from the starter "
-            "deck." : "A new battle starts.");
-}
-
 void app_follow_battle(struct app *app)
 {
     record_battle(app);
-    if (app->battle_ui.new_battle)
-        next_battle(app);
 }

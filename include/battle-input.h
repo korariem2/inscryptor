@@ -23,6 +23,24 @@ enum ui_key {
     UI_KEY_BACKSPACE
 };
 
+/*
+** Hides catalog cards (for example with no copy available in the stock).
+** hidden NULL: every card is shown.
+*/
+struct catalog_filter {
+    int (*hidden)(const void *context, size_t index);
+    const void *context;
+};
+
+/* 1 if the card at index is hidden. */
+int catalog_hidden(const struct catalog_filter *filter, size_t index);
+/*
+** First shown card from index in direction step (+1 or -1), count cards
+** in all; returns count if there is none.
+*/
+size_t catalog_next(const struct catalog_filter *filter, size_t count,
+    size_t index, int step);
+
 enum ui_mode {
     MODE_NORMAL,
     MODE_DRAW,
@@ -65,6 +83,7 @@ struct battle_ui {
     struct ui_move move;
     char status[MOVE_MESSAGE_SIZE];
     char warning[MOVE_MESSAGE_SIZE];
+    struct catalog_filter filter;
     int new_battle;
 };
 

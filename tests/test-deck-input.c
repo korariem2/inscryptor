@@ -158,7 +158,8 @@ Test(deck_input, sigils_toggle_by_number, .init = setup_deck)
     cr_assert_eq(run.deck[0].sigils, (unsigned int)(SIGIL_AIRBORNE
         | SIGIL_BONE_KING));
     press("4");
-    cr_assert_not_null(strstr(ui.status, "evolved form"), "%s", ui.status);
+    cr_assert_eq(run.deck[0].sigils, (unsigned int)(SIGIL_AIRBORNE
+        | SIGIL_FLEDGLING | SIGIL_BONE_KING));
     cr_assert_eq(ui.mode, DECK_MODE_SIGILS);
     key(UI_KEY_ENTER);
     cr_assert_eq(ui.mode, DECK_MODE_LIST);

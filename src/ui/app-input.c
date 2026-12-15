@@ -16,6 +16,10 @@ static int prompt_open(const struct app *app)
         return app->deck_ui.mode != DECK_MODE_LIST;
     if (app->tab == TAB_INVENTORY)
         return app->inventory_ui.mode != INVENTORY_MODE_VIEW;
+    if (app->tab == TAB_EVENTS)
+        return app->events_ui.mode != EVENTS_MODE_MENU;
+    if (app->tab == TAB_STOCK)
+        return app->stock_ui.mode != STOCK_MODE_LIST;
     return 0;
 }
 
@@ -28,6 +32,22 @@ static void settings_key(struct app *app, int key)
         app->battle.warnings_on ? "on" : "off");
 }
 
+static void events_key(struct app *app, int key)
+{
+    struct events_context ctx = {&app->run, &app->stock, &app->events_rng,
+        app_battle_in_progress(app)};
+
+    events_ui_key(&app->events_ui, &ctx, key);
+}
+
+static void stock_key(struct app *app, int key)
+{
+    struct stock_context ctx = {&app->stock, &app->run, app->db,
+        app_battle_in_progress(app)};
+
+    stock_ui_key(&app->stock_ui, &ctx, key);
+}
+
 static void tab_key(struct app *app, int key)
 {
     if (app->tab == TAB_BATTLE)
@@ -36,6 +56,10 @@ static void tab_key(struct app *app, int key)
         deck_ui_key(&app->deck_ui, &app->run, app->db, key);
     if (app->tab == TAB_INVENTORY)
         inventory_ui_key(&app->inventory_ui, &app->run, key);
+    if (app->tab == TAB_EVENTS)
+        events_key(app, key);
+    if (app->tab == TAB_STOCK)
+        stock_key(app, key);
     if (app->tab == TAB_SETTINGS)
         settings_key(app, key);
 }

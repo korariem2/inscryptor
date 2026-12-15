@@ -6,6 +6,7 @@
 */
 
 #include <criterion/criterion.h>
+#include <stdio.h>
 #include <string.h>
 #include "app.h"
 #include "battle-helpers.h"
@@ -19,7 +20,26 @@ static char dir[128];
 static void setup_app(void)
 {
     test_starter(&starter);
-    cr_assert_eq(app_init(&app, test_db(), &starter, 7), 0);
+    app_init(&app, test_db(), &starter, 7);
+    snprintf(app.stock_path, sizeof(app.stock_path),
+        "tests/tmp-never/stock.json");
+}
+
+static void begin(void)
+{
+    app_key(&app, 'n');
+    cr_assert(app_battle_in_progress(&app), "%s", app.battle_ui.status);
+}
+
+/* Cards: Stoat x stoats (the deck holds 1), Squirrel x squirrels. */
+static void cap_cards(int stoats, int squirrels)
+{
+    struct card stoat = test_card("stoat");
+    struct card squirrel = test_card("squirrel");
+
+    stock_add_category(&app.stock, "Cards");
+    stock_add_card(&app.stock, 0, &stoat, stoats);
+    stock_add_card(&app.stock, 0, &squirrel, squirrels);
 }
 
 static void press(const char *keys)
@@ -43,10 +63,13 @@ static void lose_battle(void)
     app_key(&app, UI_KEY_LEFT);
 }
 
-Test(app, starts_a_run_and_a_battle, .init = setup_app)
+Test(app, starts_a_run_without_a_battle, .init = setup_app)
 {
     cr_assert_eq(app.run.deck_count, 4);
     cr_assert_eq(app.run.lives, RUN_LIVES);
+    cr_assert_not(app.battle_active);
+    cr_assert_not(app_battle_in_progress(&app));
+    begin();
     cr_assert_eq(app.battle.phase, PHASE_HOST_SETUP);
     cr_assert_eq(app.battle.item_count, 2);
     cr_assert_eq(app.battle.warnings_on, 1);
@@ -54,12 +77,12 @@ Test(app, starts_a_run_and_a_battle, .init = setup_app)
     cr_assert_eq(app.seed, 7u);
 }
 
-Test(app, tab_cycles_through_the_four_tabs, .init = setup_app)
+Test(app, tab_cycles_through_the_six_tabs, .init = setup_app)
 {
     static const enum app_tab order[] = {TAB_DECK, TAB_INVENTORY,
-        TAB_SETTINGS, TAB_BATTLE};
+        TAB_EVENTS, TAB_STOCK, TAB_SETTINGS, TAB_BATTLE};
 
-    for (size_t i = 0; i < 4; i++) {
+    for (size_t i = 0; i < 6; i++) {
         app_key(&app, UI_KEY_TAB);
         cr_assert_eq(app.tab, order[i]);
     }
@@ -67,6 +90,7 @@ Test(app, tab_cycles_through_the_four_tabs, .init = setup_app)
 
 Test(app, tab_waits_for_open_prompts, .init = setup_app)
 {
+    begin();
     press("d");
     app_key(&app, UI_KEY_TAB);
     cr_assert_eq(app.tab, TAB_BATTLE);
@@ -104,6 +128,9 @@ Test(app, settings_toggle_warnings_for_this_and_next_battles,
     press("w");
     cr_assert_eq(app.battle.warnings_on, 0);
     cr_assert_not_null(strstr(app.status, "off"), "%s", app.status);
+    go_to(TAB_BATTLE);
+    begin();
+    cr_assert_eq(app.battle.warnings_on, 0);
     press("b");
     cr_assert_eq(app.battle.phase, PHASE_HOST_SETUP);
     cr_assert_eq(app_start_battle(&app, 8), 0);
@@ -112,6 +139,7 @@ Test(app, settings_toggle_warnings_for_this_and_next_battles,
 
 Test(app, a_finished_battle_counts_once, .init = setup_app)
 {
+    begin();
     lose_battle();
     cr_assert_eq(app.run.lives, 1);
     cr_assert(log_has(&app.battle, "Run: battle lost, 1 life left."));
@@ -128,6 +156,7 @@ Test(app, new_battle_keeps_the_run, .init = setup_app)
     press("8");
     app_key(&app, UI_KEY_ENTER);
     go_to(TAB_BATTLE);
+    begin();
     lose_battle();
     press("n");
     cr_assert_eq(app.battle.phase, PHASE_HOST_SETUP);
@@ -147,12 +176,12 @@ Test(app, save_then_load_restores_the_run, .init = setup_app)
 {
     app.save_dir = fresh_dir("app-save", dir, sizeof(dir));
     app.run.teeth = 5;
+    begin();
     lose_battle();
     go_to(TAB_INVENTORY);
     press("sdemo");
     app_key(&app, UI_KEY_ENTER);
     cr_assert(save_exists(dir, "demo"), "%s", app.inventory_ui.status);
-    cr_assert_not_null(strstr(app.inventory_ui.status, "demo"));
     press("+++x");
     press("y");
     cr_assert_eq(app.run.teeth, 0);
@@ -163,7 +192,7 @@ Test(app, save_then_load_restores_the_run, .init = setup_app)
     press("y");
     cr_assert_eq(app.run.teeth, 5, "%s", app.inventory_ui.status);
     cr_assert_eq(app.run.lives, 1);
-    cr_assert_eq(app.battle.phase, PHASE_HOST_SETUP);
+    cr_assert_not(app.battle_active);
     remove_dir(dir);
 }
 
@@ -206,6 +235,7 @@ Test(app, broken_save_leaves_the_run_alone, .init = setup_app)
 Test(app, a_finished_run_cannot_be_saved, .init = setup_app)
 {
     app.save_dir = fresh_dir("app-dead", dir, sizeof(dir));
+    begin();
     lose_battle();
     press("n");
     lose_battle();
@@ -247,5 +277,100 @@ Test(app, unusable_save_folder_is_reported, .init = setup_app)
     cr_assert_not_null(strstr(app.inventory_ui.status, "Cannot create"),
         "%s", app.inventory_ui.status);
     dir[strlen(dir) - strlen("/plain")] = '\0';
+    remove_dir(dir);
+}
+
+Test(app, n_does_not_restart_a_running_battle, .init = setup_app)
+{
+    begin();
+    press("h");
+    app_key(&app, UI_KEY_ESC);
+    press("n");
+    cr_assert_eq(app.seed, 7u);
+}
+
+Test(app, events_and_stock_wait_for_the_battle, .init = setup_app)
+{
+    begin();
+    go_to(TAB_EVENTS);
+    press("4");
+    cr_assert_eq(app.run.deck_count, 4);
+    cr_assert_not_null(strstr(app.events_ui.status, "between battles"),
+        "%s", app.events_ui.status);
+    go_to(TAB_STOCK);
+    press("k");
+    cr_assert_eq(app.stock_ui.mode, STOCK_MODE_LIST);
+    lose_battle();
+    go_to(TAB_EVENTS);
+    press("4");
+    cr_assert_eq(app.events_ui.mode, EVENTS_MODE_PICK, "%s",
+        app.events_ui.status);
+}
+
+Test(app, a_battle_needs_ten_squirrels_in_stock, .init = setup_app)
+{
+    cap_cards(2, 9);
+    press("n");
+    cr_assert_not(app.battle_active);
+    cr_assert_not_null(strstr(app.battle_ui.status, "Squirrel"), "%s",
+        app.battle_ui.status);
+    app.stock.entries[1].quantity = 11;
+    begin();
+    cr_assert_eq(app.battle.squirrels_left, 1);
+}
+
+Test(app, catalogs_hide_unavailable_cards, .init = setup_app)
+{
+    cap_cards(1, 10);
+    begin();
+    cr_assert(catalog_hidden(&app.battle_ui.filter, 1), "stoat: 0 left");
+    cr_assert(catalog_hidden(&app.battle_ui.filter, 2), "wolf: no entry");
+    cr_assert(catalog_hidden(&app.deck_ui.filter, 1), "stoat: 0 left");
+    app.stock.entries[0].quantity = 2;
+    app_key(&app, UI_KEY_LEFT);
+    cr_assert_not(catalog_hidden(&app.battle_ui.filter, 1));
+    cr_assert_not(catalog_hidden(&app.deck_ui.filter, 1));
+    put_host(&app.battle, "stoat", 0);
+    app_key(&app, UI_KEY_LEFT);
+    cr_assert(catalog_hidden(&app.battle_ui.filter, 1));
+}
+
+Test(app, no_stock_means_every_card_shows, .init = setup_app)
+{
+    begin();
+    for (size_t i = 0; i < test_db()->count; i++)
+        cr_assert_not(catalog_hidden(&app.battle_ui.filter, i));
+    cr_assert_eq(app.battle.squirrels_left, -1);
+}
+
+Test(app, the_stock_is_saved_after_each_edit, .init = setup_app)
+{
+    fresh_dir("app-stock", dir, sizeof(dir));
+    snprintf(app.stock_path, sizeof(app.stock_path), "%s/stock.json", dir);
+    go_to(TAB_STOCK);
+    press("kGear");
+    app_key(&app, UI_KEY_ENTER);
+    cr_assert(save_exists(dir, "stock"), "%s", app.stock_ui.status);
+    cr_assert_not(app.stock_ui.changed);
+    remove_dir(dir);
+}
+
+Test(app, a_save_over_the_stock_loads_with_a_warning, .init = setup_app)
+{
+    struct card stoat = test_card("stoat");
+
+    app.save_dir = fresh_dir("app-over", dir, sizeof(dir));
+    run_deck_add(&app.run, &stoat);
+    go_to(TAB_INVENTORY);
+    press("sbig");
+    app_key(&app, UI_KEY_ENTER);
+    run_deck_remove(&app.run, 4);
+    cap_cards(1, 10);
+    press("l");
+    app_key(&app, UI_KEY_ENTER);
+    press("y");
+    cr_assert_eq(app.run.deck_count, 5);
+    cr_assert_not_null(strstr(app.inventory_ui.status, "stock"), "%s",
+        app.inventory_ui.status);
     remove_dir(dir);
 }

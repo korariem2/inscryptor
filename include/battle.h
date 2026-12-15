@@ -74,6 +74,9 @@ struct battle_setup {
 };
 
 /*
+** squirrels_left: Squirrels the stock still has for Squirrel Bottle (-1:
+** no limit, the default; the app sets it). bottle_squirrels: Squirrels
+** that Squirrel Bottle added this battle.
 ** Main deck: main_deck[main_count - 1] is the top card.
 ** Scale: positive towards the host losing, negative towards the player.
 ** turn: player turn number (0 during host setup); the host turn that
@@ -99,6 +102,8 @@ struct battle {
     int has_drawn;
     int skip_host_turn;
     int starvation_count;
+    int squirrels_left;
+    int bottle_squirrels;
     int warnings_on;
     const char *suffix;
     struct rng rng;

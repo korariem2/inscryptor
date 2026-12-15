@@ -134,10 +134,20 @@ Test(card_db, evolution_not_text)
         "\"evolves_into\"");
 }
 
-Test(card_db, fledgling_and_evolution_go_together)
+Test(card_db, evolution_needs_fledgling)
 {
-    expect_error(FIXTURE("cards-fledgling-no-evolution.json"), "Fledgling");
     expect_error(FIXTURE("cards-evolution-no-fledgling.json"), "Fledgling");
+}
+
+Test(card_db, fledgling_without_evolution_loads)
+{
+    struct card_db db = {0};
+    char err[256] = {0};
+
+    cr_assert_eq(card_db_load(FIXTURE("cards-fledgling-no-evolution.json"),
+        &db, err, sizeof(err)), 0, "%s", err);
+    cr_assert_str_eq(db.cards[0].evolves_into, "");
+    card_db_free(&db);
 }
 
 Test(card_db, card_cannot_evolve_into_itself)
