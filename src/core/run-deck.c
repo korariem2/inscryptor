@@ -142,10 +142,6 @@ struct move_result run_card_toggle_sigil(struct run *run, size_t index,
     if (index >= run->deck_count)
         return no_card();
     edited = run->deck[index];
-    if (sigil == SIGIL_FLEDGLING && !(edited.sigils & sigil)
-        && edited.evolves_into[0] == '\0')
-        return edit_result(MOVE_ERROR, edited.name, "it has no evolved "
-            "form, so it cannot get Fledgling");
     edited.sigils ^= sigil;
     return apply(run, index, &edited, (edited.sigils & sigil) ?
         "sigil added" : "sigil removed");

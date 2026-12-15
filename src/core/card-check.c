@@ -59,9 +59,6 @@ int card_check_evolution(const struct card *card, const struct card_db *db,
 {
     char message[96];
 
-    if ((card->sigils & SIGIL_FLEDGLING) && card->evolves_into[0] == '\0')
-        return fail(err, err_size, "has Fledgling but no evolved form "
-            "(\"evolves_into\")");
     if (card->evolves_into[0] == '\0')
         return 0;
     if (strcmp(card->evolves_into, card->id) == 0)

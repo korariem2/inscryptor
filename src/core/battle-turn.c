@@ -7,18 +7,47 @@
 
 #include <string.h>
 #include "battle-rules.h"
+#include "card-check.h"
+
+static int add_capped(int value, int bonus)
+{
+    return value + bonus > STAT_MAX ? STAT_MAX : value + bonus;
+}
+
+/* "Elder <name>" (cut to fit), +1 ATK, +2 HP, without Fledgling. */
+static void make_elder(const struct card *young, struct card *elder)
+{
+    *elder = *young;
+    strcpy(elder->name, ELDER_PREFIX);
+    strncat(elder->name, young->name,
+        CARD_NAME_SIZE - 1 - strlen(ELDER_PREFIX));
+    elder->attack = add_capped(young->attack, ELDER_ATTACK_BONUS);
+    elder->health = add_capped(young->health, ELDER_HEALTH_BONUS);
+    elder->sigils &= ~(unsigned int)SIGIL_FLEDGLING;
+}
+
+/* The evolved form of a unit: its card, an Elder, or NULL if unknown. */
+static const struct card *evolved_form(const struct battle *b,
+    const struct unit *unit, struct card *elder)
+{
+    if (unit->card.evolves_into[0] != '\0')
+        return card_db_find(b->db, unit->card.evolves_into);
+    make_elder(&unit->card, elder);
+    return elder;
+}
 
 static void evolve_row(struct battle *b, int side)
 {
     struct unit *row = side == PLAYER_SIDE ? b->player_row : b->host_row;
     const struct card *evolved;
+    struct card elder;
 
     for (int lane = 0; lane < LANE_COUNT; lane++) {
         if (!row[lane].present
             || !(row[lane].card.sigils & SIGIL_FLEDGLING)
             || row[lane].placed_turn >= b->turn)
             continue;
-        evolved = card_db_find(b->db, row[lane].card.evolves_into);
+        evolved = evolved_form(b, &row[lane], &elder);
         if (evolved == NULL) {
             battle_log_add(&b->log, "Lane %d %s (%s) cannot evolve: unknown "
                 "card \"%s\".", lane + 1, row[lane].card.name,
