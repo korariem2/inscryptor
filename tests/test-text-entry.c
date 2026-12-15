@@ -24,10 +24,10 @@ Test(text_entry, typing_and_backspace)
     text_entry_key(&entry, UI_KEY_BACKSPACE);
     text_entry_key(&entry, UI_KEY_BACKSPACE);
     type(&entry, "ry X");
-    cr_assert_str_eq(entry.text, "Stoary X");
-    cr_assert_eq(entry.length, 8);
+    cr_assert_str_eq(entry.text, "Story X");
+    cr_assert_eq(entry.length, 7);
     cr_assert_eq(text_entry_key(&entry, UI_KEY_ENTER), ENTRY_DONE);
-    cr_assert_str_eq(entry.text, "Stoary X");
+    cr_assert_str_eq(entry.text, "Story X");
 }
 
 Test(text_entry, length_is_capped)

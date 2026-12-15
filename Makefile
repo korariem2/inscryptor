@@ -12,7 +12,8 @@ CC		=	gcc
 CFLAGS		=	-std=c11 -Wall -Wextra -Werror -Iinclude -Ilib/cjson
 DEPFLAGS	=	-MMD -MP
 
-SRC_UI_LOGIC	=	src/ui/app.c src/ui/app-input.c src/ui/battle-input.c \
+SRC_UI_LOGIC	=	src/ui/app.c src/ui/app-input.c src/ui/app-saves.c \
+			src/ui/battle-input.c \
 			src/ui/deck-input.c src/ui/inventory-input.c \
 			src/ui/text-entry.c
 SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c) \

@@ -50,13 +50,13 @@ static void expect_load_error(const char *file, const char *text,
     char path[SAVE_PATH_SIZE];
     char err[256] = {0};
     struct run loaded = run;
+    int status;
 
     write_file(dir, file, text);
     snprintf(path, sizeof(path), "%s/%s", dir, file);
-    cr_assert_eq(run_file_load(path, test_db(), &loaded, err, sizeof(err)),
-        -1, "%s should not load", file);
-    cr_assert_not_null(strstr(err, word), "message for %s is \"%s\", "
-        "expected \"%s\"", file, err, word);
+    status = run_file_load(path, test_db(), &loaded, err, sizeof(err));
+    cr_assert_eq(status, -1, "%s should not load", file);
+    cr_assert_not_null(strstr(err, word), "%s: \"%s\"", word, err);
     assert_runs_equal(&loaded, &run);
 }
 
@@ -98,6 +98,18 @@ Test(run_file, broken_saves_are_refused_with_a_message)
         " \"items\": [\"Pliers\", \"Pliers\", \"Pliers\", \"Pliers\"], "
         "\"deck\": [%s]}", card);
     expect_load_error("items.json", text, "items");
+    remove_dir(dir);
+}
+
+Test(run_file, bad_deck_or_version_is_refused)
+{
+    static const char card[] = "{\"id\": \"stoat\", \"name\": \"Stoat\", "
+        "\"cost_type\": \"blood\", \"cost\": 1, \"attack\": 1, \"health\": 3, "
+        "\"sigils\": [], \"evolves_into\": null}";
+    char text[1024];
+
+    fresh_dir("broken-deck", dir, sizeof(dir));
+    edited_run();
     expect_load_error("empty.json", "{\"version\": 1, \"lives\": 1, "
         "\"teeth\": 0, \"items\": [], \"deck\": []}", "empty");
     snprintf(text, sizeof(text), "{\"version\": 2, \"lives\": 1, \"teeth\": 0,"

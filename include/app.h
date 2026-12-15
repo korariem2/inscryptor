@@ -57,5 +57,9 @@ int app_new_run(struct app *app, unsigned int seed);
 ** finished battle in the run (once) and carries out inventory requests.
 */
 void app_key(struct app *app, int key);
+/* After a key: a finished battle counts once; n starts a battle or run. */
+void app_follow_battle(struct app *app);
+/* Carries out the Inventory tab's request (save, list, load, end run). */
+void app_do_request(struct app *app);
 
 #endif /* !APP_H_ */
