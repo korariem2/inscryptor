@@ -28,6 +28,9 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 - **Attacks**: a card deals its ATK to the opposing card in its lane; if the lane is empty, the damage goes to the scale. Extra damage beyond a card's HP is lost. A card at 0 HP dies. A 0-ATK card does not attack.
 - **Scale**: one shared balance starting at 0. The battle ends the moment it tips 5 or more toward one side (remaining attacks are skipped); that side loses.
 - **Lives**: a run starts with 2 lives. Losing a battle costs 1 life. 0 lives ends the run.
+- **Runs**: a new run starts with the deck and items of `data/starter-deck.json`, 0 teeth and 2 lives. A battle uses a copy of the run's deck and items. When it ends, the run's items become what is left in the battle (used items are gone); a lost battle costs 1 life; a won battle gives 1 tooth per point the scale went past 5 (scale 7 -> 2 teeth). A log line says so (`Run: battle lost, 1 life left.`, `Run: battle won, +2 teeth.`). Deck edits made during a battle apply from the next battle.
+- **Deck copies**: the same limits as `data/cards.json`: name of 1-31 printable ASCII characters, ATK 0-99, HP 1-99, cost 0 if free, else 1-99. Fledgling can only be given to a copy that has an evolved form; removing it keeps the evolved form. Teeth stay between 0 and 9999.
+- **Saves**: named, `saves/<name>.json` (1-32 letters, digits, `-`, `_`). A save holds the run only (deck, items, teeth, lives), never the battle in progress; loading starts a fresh battle.
 - **Rule warnings**: an illegal move shows a warning; the host may override it. A setting turns warnings off (moves then apply without a warning). An overridden move's log line ends with `[override]`.
   - Warnings (overridable): not enough blood or bones, more sacrifices than needed, playing before drawing, drawing twice in a turn, acting out of turn (drawing, playing, placing or using an item), a second Hourglass while one is active.
   - Errors (never applied, even with override): bad lane or hand position, target lane occupied, drawing from an empty deck, using an item not held, holding a 4th item, ending a turn that is not yours (ringing the bell outside the player's turn, ending the host turn outside the host's turn), any move after the battle ended.
@@ -58,15 +61,19 @@ Origin: Epitech workshop "Vibecoding" (subject: `docs/Workshop_vibecoding.pdf`).
 
 ## MVP features
 1. **Battle tab**: run a battle against the host side, with fair hand, moves, attacks, scale, sigils, items, rule warnings and the battle log.
-2. **Deck tab**: edit the player's deck (add cards from stock, edit name, ATK, HP, sigils of the deck's copy, never the base card).
+2. **Deck tab**: edit the player's deck (add cards from stock, remove cards, edit name, ATK, HP, cost, sigils of the deck's copy, reset a copy; never the base card).
 3. **Inventory tab**: show items, teeth, the deck (read-only), lives. The host can end the run, or save it and load it later.
 4. **Events tab**: the 5 events above.
 5. **Stock tab**: host-defined categories, items with quantities, availability. Deck and host cards are capped by availability: a card with no copy available cannot be placed.
 6. **Settings**: rule warnings on/off.
 
-### Battle tab: layout and keys
-- Layout: top bar (tabs, turn, phase, scale, bones, items, seed); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling); the log on the right; a status line and a key help line at the bottom.
-- Keys: `Tab` switch tab, `q` quit (`y` confirms), `Esc` cancel. `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle. Warning popup: `o` override, any other key cancels. Settings: `w` toggles warnings.
+### Tabs: layout and keys
+- Battle layout: top bar (tabs, lives, teeth, turn, phase, scale, bones, items, seed); host queue, host front and player rows of full cards; the hand as full cards (4 visible, scrolling); the log on the right; a status line and a key help line at the bottom.
+- Global keys: `Tab` next tab (Battle, Deck, Inventory, Settings), `q` quit (`y` confirms), `Esc` cancels a prompt.
+- Battle keys: `Left/Right` hand cursor; `d` draw then `m`/`s`; `p` play -> `1-4` lane -> `1-4` toggle sacrifices -> `Enter`; `b` bell; `i` item -> `1-3` -> (Scissors) `1-4`; `h` host place -> `Up/Down` + `Enter` -> `f`/`u` front/queue -> `1-4`; `e` end host turn or setup; battle over: `n` new battle (a new run if 0 lives). Warning popup: `o` override, any other key cancels.
+- Deck keys: `Up/Down` select a copy; `a` add -> `Up/Down` + `Enter` in the catalog; `x` remove, `r` reset (`y` confirms); `e` edit -> `n` name (type, `Enter`) / `a` ATK, `h` HP (type a number, `Enter`) / `c` cost -> `b` blood, `o` bones, `f` free -> number / `s` sigils -> `1-8` toggle, `Enter`.
+- Inventory keys: `+`/`-` teeth; `s` save -> type a name, `Enter` (an existing save is replaced); `l` load -> `Up/Down` + `Enter` -> `y` confirms; `x` end run -> `y` confirms (a new run starts from the starter deck).
+- Settings keys: `w` toggles warnings.
 
 ### Card display (text only for now)
 Fixed width of 25 characters. Names longer than the space end with `..`. No portraits: the portrait area stays blank. Cost is shown as `[1 BLD]`, `[3 BNS]` or `[FREE]`. Sigils are listed comma-separated on two lines (`Airborne, Mighty Leap`), cut with `..` past that.
@@ -186,3 +193,6 @@ Do not build or suggest these unless asked:
 - 11/12: Light Epitech style (header, snake_case, 20-line functions), nothing else from the Epitech norm. (origin: host, Step 1 planning)
 - 15/12: Code style stays the light Epitech style in this repo, even though the host's global instructions ask for the full style elsewhere. (origin: host, Step 3 planning)
 - 15/12: Battle tab: moves by keys and selection (no typed commands); full 25x14 cards on the board. (origin: host, Step 3 planning)
+- 15/12: Teeth come from scale overkill when the player wins (1 per point past 5); the host can also adjust them by hand. (origin: host, Step 4 planning)
+- 15/12: Saves are named (`saves/<name>.json`) and hold the run only, never the battle in progress. (origin: host, Step 4 planning)
+- 15/12: The Deck tab can also remove a card (at least 1 stays), edit a copy's cost and reset a copy to its base card. (origin: host, Step 4 planning)
