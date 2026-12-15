@@ -63,7 +63,8 @@ Test(availability, host_cards_count_during_a_battle, .init = setup_caps)
     put_host(&b, "stoat", 0);
     cr_assert_eq(stock_card_available(&stock, &run, &b, "stoat"), 0);
     put_queue(&b, "stoat", 1);
-    cr_assert_eq(stock_card_available(&stock, &run, &b, "stoat"), -1);
+    cr_assert_eq(stock_card_available(&stock, &run, &b, "stoat"), 0);
+    cr_assert_eq(stock_card_in_use(&run, &b, "stoat"), 3);
     cr_assert_eq(stock_card_available(&stock, &run, NULL, "stoat"), 1);
 }
 

@@ -18,6 +18,12 @@ static int has_kind(const struct stock *stock, enum stock_kind kind)
     return 0;
 }
 
+/* Quantity minus in use, never below 0 (a save may use more). */
+static int left_over(int quantity, int in_use)
+{
+    return quantity > in_use ? quantity - in_use : 0;
+}
+
 static int count_units(const struct unit *units, const char *card_id)
 {
     int count = 0;
@@ -55,8 +61,8 @@ int stock_card_available(const struct stock *stock, const struct run *run,
     for (size_t i = 0; i < stock->entry_count; i++) {
         if (stock->entries[i].kind == STOCK_CARD
             && strcmp(stock->entries[i].card_id, card_id) == 0)
-            return stock->entries[i].quantity
-                - stock_card_in_use(run, b, card_id);
+            return left_over(stock->entries[i].quantity,
+                stock_card_in_use(run, b, card_id));
     }
     return 0;
 }
@@ -80,7 +86,8 @@ int stock_item_available(const struct stock *stock, const struct run *run,
     for (size_t i = 0; i < stock->entry_count; i++) {
         if (stock->entries[i].kind == STOCK_ITEM
             && stock->entries[i].item == item)
-            return stock->entries[i].quantity - stock_item_in_use(run, item);
+            return left_over(stock->entries[i].quantity,
+                stock_item_in_use(run, item));
     }
     return 0;
 }

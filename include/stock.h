@@ -84,6 +84,7 @@ size_t stock_list_rows(const struct stock *stock, struct stock_row *rows,
 ** Availability (src/core/availability.c). b is the battle in progress,
 ** or NULL between battles. Available = quantity - in use, or
 ** STOCK_UNCAPPED while the stock has no entry of that kind (card / item).
+** It never goes below 0, even when more copies are in use.
 */
 int stock_card_in_use(const struct run *run, const struct battle *b,
     const char *card_id);

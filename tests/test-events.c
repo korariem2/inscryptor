@@ -181,12 +181,19 @@ Test(events, merge_fuses_two_copies, .init = setup_events)
 
 Test(events, merge_refusals, .init = setup_events)
 {
-    struct card stoat = test_card("stoat");
-
     assert_refused(event_merge(&run, 0, 1), "same card");
     assert_refused(event_merge(&run, 0, 0), "two different");
+    assert_refused(event_merge(&run, 0, 9), "No card");
+    cr_assert_eq(run.deck_count, 4);
+}
+
+Test(events, merge_caps_at_99, .init = setup_events)
+{
+    struct card stoat = test_card("stoat");
+
     run_deck_add(&run, &stoat);
     run_card_set_health(&run, 4, 98);
-    assert_refused(event_merge(&run, 0, 4), "99");
-    cr_assert_eq(run.deck_count, 5);
+    assert_done(event_merge(&run, 4, 0));
+    cr_assert_eq(run.deck_count, 4);
+    cr_assert_eq(run.deck[3].health, 99);
 }
