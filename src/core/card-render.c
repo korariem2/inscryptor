@@ -8,11 +8,11 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "card-check.h"
 #include "card-render.h"
 
 #define LINE_SIZE 64
 #define TEXT_WIDTH 21
-#define STAT_MAX 99
 
 static const char BORDER[] = "+-----------------------+";
 static const char EMPTY[] = "|                       |";
