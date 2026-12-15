@@ -47,7 +47,8 @@ enum ui_action {
     ACTION_DRAW,
     ACTION_PLAY,
     ACTION_ITEM,
-    ACTION_HOST_PLACE
+    ACTION_HOST_PLACE,
+    ACTION_BELL
 };
 
 /* A move being built by the prompts, kept while a warning is shown. */
