@@ -55,3 +55,14 @@ int catalog_settle(const struct catalog_filter *filter, size_t count,
     *cursor = next;
     return 1;
 }
+
+size_t catalog_place(const struct catalog_filter *filter, size_t index)
+{
+    size_t place = 0;
+
+    for (size_t i = 0; i < index; i++) {
+        if (!catalog_hidden(filter, i))
+            place++;
+    }
+    return place;
+}

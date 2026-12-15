@@ -26,25 +26,40 @@ static void draw_sigil_choices(const struct card *card)
             (card->sigils & sigil) ? 'x' : ' ', sigil_name(sigil));
     }
     mvaddstr(SIGILS_Y + SIGIL_COUNT + 2, PANEL_COL,
-        "Fledgling needs an evolved form.");
+        "Fledgling with no evolved form: becomes an Elder.");
 }
 
-static void draw_catalog(const struct app *app)
+static void draw_catalog_row(const struct card *card, size_t row,
+    int selected)
 {
-    size_t cursor = app->deck_ui.catalog_cursor;
-    size_t first = cursor < CATALOG_ROWS ? 0 : cursor - CATALOG_ROWS + 1;
     char line[160];
 
+    format_card_line(card, line, sizeof(line));
+    if (selected)
+        attron(A_REVERSE);
+    mvprintw(CATALOG_Y + 1 + (int)row, PANEL_COL, "%-51.51s", line);
+    if (selected)
+        attroff(A_REVERSE);
+}
+
+/* Cards with no copy available in the stock are not listed. */
+static void draw_catalog(const struct app *app)
+{
+    const struct catalog_filter *filter = &app->deck_ui.filter;
+    size_t cursor = app->deck_ui.catalog_cursor;
+    size_t at = catalog_place(filter, cursor);
+    size_t first = at < CATALOG_ROWS ? 0 : at - CATALOG_ROWS + 1;
+    size_t place = 0;
+
     attron(A_BOLD);
-    mvaddstr(CATALOG_Y, PANEL_COL, "ADD A CARD (base cards)");
+    mvaddstr(CATALOG_Y, PANEL_COL, "ADD A CARD (base cards in stock)");
     attroff(A_BOLD);
-    for (size_t i = 0; i < CATALOG_ROWS && first + i < app->db->count; i++) {
-        format_card_line(&app->db->cards[first + i], line, sizeof(line));
-        if (first + i == cursor)
-            attron(A_REVERSE);
-        mvprintw(CATALOG_Y + 1 + (int)i, PANEL_COL, "%-51.51s", line);
-        if (first + i == cursor)
-            attroff(A_REVERSE);
+    for (size_t i = 0; i < app->db->count; i++) {
+        if (catalog_hidden(filter, i))
+            continue;
+        if (place >= first && place < first + CATALOG_ROWS)
+            draw_catalog_row(&app->db->cards[i], place - first, i == cursor);
+        place++;
     }
 }
 

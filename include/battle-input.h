@@ -43,6 +43,8 @@ size_t catalog_next(const struct catalog_filter *filter, size_t count,
 /* Up/Down move the cursor to the previous or next shown card. */
 void catalog_key(const struct catalog_filter *filter, size_t count,
     size_t *cursor, int key);
+/* How many shown cards come before index (its row in a drawn list). */
+size_t catalog_place(const struct catalog_filter *filter, size_t index);
 /*
 ** Moves the cursor off a hidden card (forward first). Returns 1, or 0 if
 ** every card is hidden.

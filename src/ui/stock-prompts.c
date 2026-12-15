@@ -15,8 +15,7 @@ static void start_quantity(struct stock_ui *ui, enum stock_kind kind)
     ui->kind = kind;
     ui->mode = STOCK_MODE_QUANTITY;
     text_entry_start(&ui->entry, "1", STOCK_QUANTITY_DIGITS, 1);
-    snprintf(ui->status, sizeof(ui->status), "Quantity (0-%d), Enter.",
-        STOCK_QUANTITY_MAX);
+    ui->status[0] = '\0';
 }
 
 static void kind_key(struct stock_ui *ui, int key)
@@ -33,8 +32,7 @@ static void kind_key(struct stock_ui *ui, int key)
     if (key == 'o') {
         text_entry_start(&ui->entry, "", STOCK_NAME_SIZE - 1, 0);
         ui->mode = STOCK_MODE_OTHER_NAME;
-        snprintf(ui->status, sizeof(ui->status), "Type its name (Mat, "
-            "Bell...), Enter.");
+        ui->status[0] = '\0';
     }
 }
 

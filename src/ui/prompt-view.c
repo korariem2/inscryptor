@@ -6,6 +6,7 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "views.h"
 
 static const char *const BATTLE_PROMPTS[MODE_COUNT] = {
@@ -89,6 +90,25 @@ static void inventory_prompt(const struct app *app, char *out, size_t size)
             "deck. [y] yes, any other key: no");
 }
 
+static void stock_prompt(const struct app *app, char *out, size_t size)
+{
+    const struct stock_ui *ui = &app->stock_ui;
+    const char *typed = entry_text(&ui->entry);
+
+    if (ui->mode == STOCK_MODE_CATEGORY_NAME)
+        snprintf(out, size, "New category name: %s", typed);
+    if (ui->mode == STOCK_MODE_RENAME)
+        snprintf(out, size, "Rename the category: %s", typed);
+    if (ui->mode == STOCK_MODE_OTHER_NAME)
+        snprintf(out, size, "Name of the entry (Mat, Bell...): %s", typed);
+    if (ui->mode == STOCK_MODE_QUANTITY)
+        snprintf(out, size, "Quantity (0-%d): %s", STOCK_QUANTITY_MAX,
+            typed);
+    if (out[0] != '\0')
+        strncat(out, "   [Enter] confirm   [Esc] cancel",
+            size - strlen(out) - 1);
+}
+
 void prompt_text(const struct app *app, char *out, size_t size)
 {
     const char *battle = BATTLE_PROMPTS[app->battle_ui.mode];
@@ -102,4 +122,6 @@ void prompt_text(const struct app *app, char *out, size_t size)
         deck_prompt(app, out, size);
     else if (app->tab == TAB_INVENTORY)
         inventory_prompt(app, out, size);
+    else if (app->tab == TAB_STOCK)
+        stock_prompt(app, out, size);
 }

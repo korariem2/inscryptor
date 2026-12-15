@@ -43,6 +43,9 @@ void draw_bars(const struct app *app);
 void draw_settings(const struct app *app);
 void draw_deck(const struct app *app);
 void draw_inventory(const struct app *app);
+void draw_no_battle(const struct app *app);
+void draw_events(const struct app *app);
+void draw_stock(const struct app *app);
 /* One line about a card: name, cost, ATK/HP, sigils. */
 void format_card_line(const struct card *card, char *out, size_t size);
 /* Draws the run's deck as a list from row y, rows rows high. */

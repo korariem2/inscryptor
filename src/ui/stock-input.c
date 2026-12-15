@@ -79,12 +79,13 @@ static void start_remove(struct stock_ui *ui, const struct stock *stock)
         : stock->entries[row.index].name);
 }
 
+/* The prompt line shows what is typed (src/ui/prompt-view.c). */
 static void start_text(struct stock_ui *ui, enum stock_mode mode,
-    const char *initial, const char *status)
+    const char *initial)
 {
     text_entry_start(&ui->entry, initial, STOCK_NAME_SIZE - 1, 0);
     ui->mode = mode;
-    snprintf(ui->status, sizeof(ui->status), "%s", status);
+    ui->status[0] = '\0';
 }
 
 static void start_change(struct stock_ui *ui, const struct stock_context *ctx,
@@ -93,8 +94,7 @@ static void start_change(struct stock_ui *ui, const struct stock_context *ctx,
     int category = row_category(ui, ctx->stock);
 
     if (key == 'k')
-        start_text(ui, STOCK_MODE_CATEGORY_NAME, "", "New category: type "
-            "its name, Enter.");
+        start_text(ui, STOCK_MODE_CATEGORY_NAME, "");
     if ((key == 'a' || key == 'r') && category < 0)
         stock_ui_to_list(ui, "Make a category first (k).");
     else if (key == 'a') {
@@ -103,8 +103,7 @@ static void start_change(struct stock_ui *ui, const struct stock_context *ctx,
         ui->mode = STOCK_MODE_KIND;
     } else if (key == 'r') {
         ui->category = (size_t)category;
-        start_text(ui, STOCK_MODE_RENAME, ctx->stock->categories[category],
-            "Rename the category, Enter.");
+        start_text(ui, STOCK_MODE_RENAME, ctx->stock->categories[category]);
     }
 }
 

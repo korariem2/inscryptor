@@ -76,10 +76,14 @@ static void draw_top_bar(const struct app *app)
 
     fill_scale_bar(b->scale, bar);
     fill_tabs(app->tab, tabs, sizeof(tabs));
-    snprintf(line, sizeof(line), "%s| Lives %d | Teeth %d | Turn %d, %s | "
-        "Scale %+d P[%s]H | Bones %d", tabs, app->run.lives,
-        app->run.teeth, b->turn, phase_name(b->phase), b->scale, bar,
-        b->bones);
+    if (!app->battle_active)
+        snprintf(line, sizeof(line), "%s| Lives %d | Teeth %d | No battle "
+            "in progress", tabs, app->run.lives, app->run.teeth);
+    else
+        snprintf(line, sizeof(line), "%s| Lives %d | Teeth %d | Turn %d, "
+            "%s | Scale %+d P[%s]H | Bones %d", tabs, app->run.lives,
+            app->run.teeth, b->turn, phase_name(b->phase), b->scale, bar,
+            b->bones);
     attron(A_BOLD);
     mvaddnstr(0, 0, line, SCREEN_MIN_COLS);
     attroff(A_BOLD);
@@ -108,6 +112,10 @@ static const char *status_of(const struct app *app)
         return app->deck_ui.status;
     if (app->tab == TAB_INVENTORY)
         return app->inventory_ui.status;
+    if (app->tab == TAB_EVENTS)
+        return app->events_ui.status;
+    if (app->tab == TAB_STOCK)
+        return app->stock_ui.status;
     return app->status;
 }
 
@@ -115,6 +123,12 @@ static void draw_help(const struct app *app)
 {
     const struct battle *b = &app->battle;
 
+    if (app->tab == TAB_BATTLE && !app->battle_active) {
+        mvprintw(HELP_LINE, 0, "n %s   Tab next tab   q quit",
+            run_is_over(&app->run) ? "new run (no lives left)"
+            : "start a battle");
+        return;
+    }
     if (app->tab != TAB_BATTLE || b->phase != PHASE_OVER) {
         mvaddnstr(HELP_LINE, 0, HELP[app->tab], SCREEN_MIN_COLS);
         return;

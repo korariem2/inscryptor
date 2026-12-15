@@ -287,6 +287,16 @@ Test(input, host_catalog_skips_hidden_cards)
     cr_assert_eq(ui.move.catalog_index, 3);
 }
 
+Test(input, catalog_lists_the_shown_cards)
+{
+    static const size_t first_shown = 2;
+    struct catalog_filter filter = {hide_below, &first_shown};
+
+    cr_assert_eq(catalog_place(&filter, 2), 0);
+    cr_assert_eq(catalog_place(&filter, 4), 2);
+    cr_assert_eq(catalog_place(NULL, 4), 4);
+}
+
 Test(input, host_catalog_with_every_card_hidden)
 {
     static const size_t first_shown = 99;
