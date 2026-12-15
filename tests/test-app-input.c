@@ -294,7 +294,7 @@ Test(app, events_and_stock_wait_for_the_battle, .init = setup_app)
     begin();
     go_to(TAB_EVENTS);
     press("4");
-    cr_assert_eq(app.run.deck_count, 4);
+    cr_assert_eq(app.events_ui.mode, EVENTS_MODE_MENU);
     cr_assert_not_null(strstr(app.events_ui.status, "between battles"),
         "%s", app.events_ui.status);
     go_to(TAB_STOCK);
@@ -373,4 +373,29 @@ Test(app, a_save_over_the_stock_loads_with_a_warning, .init = setup_app)
     cr_assert_not_null(strstr(app.inventory_ui.status, "stock"), "%s",
         app.inventory_ui.status);
     remove_dir(dir);
+}
+
+Test(app, a_new_run_keeps_its_message_when_n_is_refused, .init = setup_app)
+{
+    begin();
+    lose_battle();
+    press("n");
+    lose_battle();
+    cap_cards(1, 9);
+    press("n");
+    cr_assert_not(app.battle_active);
+    cr_assert_eq(app.run.lives, RUN_LIVES);
+    cr_assert_not_null(strstr(app.battle_ui.status, "new run"), "%s",
+        app.battle_ui.status);
+    cr_assert_not_null(strstr(app.battle_ui.status, "Squirrels"), "%s",
+        app.battle_ui.status);
+}
+
+Test(app, a_new_run_over_the_stock_warns, .init = setup_app)
+{
+    cap_cards(0, 10);
+    go_to(TAB_INVENTORY);
+    press("xy");
+    cr_assert_not_null(strstr(app.inventory_ui.status, "more Stoat"), "%s",
+        app.inventory_ui.status);
 }

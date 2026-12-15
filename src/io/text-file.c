@@ -33,9 +33,11 @@ int text_file_write(const char *path, const char *text, char *err,
     char temp[TEMP_PATH_SIZE];
 
     snprintf(temp, sizeof(temp), "%s.tmp", path);
+    errno = 0;
     if (write_file(temp, text) == 0 && rename(temp, path) == 0)
         return 0;
-    snprintf(err, err_size, "Cannot save to %s: %s", path, strerror(errno));
+    snprintf(err, err_size, "Cannot save to %s: %s", path,
+        errno != 0 ? strerror(errno) : "write error");
     remove(temp);
     return -1;
 }

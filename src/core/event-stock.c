@@ -38,10 +38,14 @@ size_t event_items_offer(const struct stock *stock, const struct run *run,
     return picked;
 }
 
-struct move_result event_items_take(struct run *run, enum item item)
+struct move_result event_items_take(struct run *run, const struct stock *stock,
+    enum item item)
 {
     if (item_name(item) == NULL)
         return move_result_make(MOVE_ERROR, "Unknown item.");
+    if (!item_offered(stock, run, item))
+        return move_result_make(MOVE_ERROR, "No %s left in the stock.",
+            item_name(item));
     if (run->item_count >= ITEM_MAX)
         return move_result_make(MOVE_ERROR, "The player already holds %d "
             "items.", ITEM_MAX);

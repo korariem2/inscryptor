@@ -42,41 +42,62 @@ static void say(struct app *app, const char *text)
 }
 
 /* 1 if the stock has the 10 Squirrels of the side deck (or no caps). */
-static int side_deck_ready(struct app *app)
+static int side_deck_ready(struct app *app, char *problem, size_t size)
 {
     int squirrels = stock_card_available(&app->stock, &app->run, NULL,
         SQUIRREL_ID);
-    char text[MOVE_MESSAGE_SIZE];
 
     if (squirrels == STOCK_UNCAPPED || squirrels >= SIDE_DECK_SIZE)
         return 1;
-    snprintf(text, sizeof(text), "Cannot start a battle: the side deck "
-        "needs %d Squirrels, the stock has %d available.", SIDE_DECK_SIZE,
-        squirrels);
-    say(app, text);
+    snprintf(problem, size, "Cannot start a battle: the side deck needs %d "
+        "Squirrels, the stock has %d available.", SIDE_DECK_SIZE, squirrels);
     return 0;
+}
+
+void app_new_run_note(struct app *app, const char *start, char *out,
+    size_t size)
+{
+    char over[STOCK_NAME_SIZE];
+
+    if (stock_overused(&app->stock, &app->run, over, sizeof(over)))
+        snprintf(out, size, "%s Warning: it uses more %s than the stock.",
+            start, over);
+    else
+        snprintf(out, size, "%s", start);
+}
+
+/* After the start (outcome) of n, with the new run's note first if any. */
+static int begin_outcome(struct app *app, const char *run_note,
+    const char *outcome, int status)
+{
+    char text[2 * MOVE_MESSAGE_SIZE];
+
+    snprintf(text, sizeof(text), "%s%s%s", run_note, run_note[0] ? " " : "",
+        outcome);
+    say(app, text);
+    return status;
 }
 
 int app_begin_battle(struct app *app)
 {
-    int new_run = run_is_over(&app->run);
+    char note[MOVE_MESSAGE_SIZE] = "";
+    char problem[MOVE_MESSAGE_SIZE];
 
     if (app_battle_in_progress(app))
         return -1;
-    if (new_run)
+    if (run_is_over(&app->run)) {
         app_new_run(app);
-    if (!side_deck_ready(app))
-        return -1;
-    if (app_start_battle(app, app->next_seed) != 0) {
-        say(app, "Cannot start a battle: " CARDS_FILE " needs a \""
-            SQUIRREL_ID "\" card.");
-        return -1;
+        app_new_run_note(app, "The run was over: new run.", note,
+            sizeof(note));
     }
+    if (!side_deck_ready(app, problem, sizeof(problem)))
+        return begin_outcome(app, note, problem, -1);
+    if (app_start_battle(app, app->next_seed) != 0)
+        return begin_outcome(app, note, "Cannot start a battle: "
+            CARDS_FILE " needs a \"" SQUIRREL_ID "\" card.", -1);
     app->next_seed++;
     app_refresh_caps(app);
-    say(app, new_run ? "The run was over: a new run starts from the starter "
-        "deck." : "A new battle starts.");
-    return 0;
+    return begin_outcome(app, note, "A new battle starts.", 0);
 }
 
 /* Catalog filter: a card with no copy available is hidden. */

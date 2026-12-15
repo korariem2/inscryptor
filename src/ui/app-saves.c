@@ -125,6 +125,7 @@ void app_do_request(struct app *app)
     struct inventory_ui *ui = &app->inventory_ui;
     enum inventory_request request = ui->request;
     char name[SAVE_NAME_SIZE];
+    char text[MOVE_MESSAGE_SIZE];
 
     snprintf(name, sizeof(name), "%s", ui->request_name);
     ui->request = REQUEST_NONE;
@@ -136,6 +137,8 @@ void app_do_request(struct app *app)
         load_run(app, name);
     if (request == REQUEST_END_RUN) {
         app_new_run(app);
-        say(app, "The run ended. A new run starts from the starter deck.");
+        app_new_run_note(app, "The run ended. A new run starts from the "
+            "starter deck.", text, sizeof(text));
+        say(app, text);
     }
 }

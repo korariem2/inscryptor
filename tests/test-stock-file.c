@@ -8,6 +8,7 @@
 #include <criterion/criterion.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include "battle-helpers.h"
 #include "run-helpers.h"
 #include "stock-file.h"
@@ -81,6 +82,21 @@ Test(stock_file, missing_file_is_an_empty_stock)
     cr_assert_eq(stock.category_count, 0);
 }
 
+Test(stock_file, an_unreadable_file_is_an_error)
+{
+    struct stock stock;
+    char err[256] = {0};
+
+    use_dir("stock-locked");
+    write_file(dir, "stock.json", "{}");
+    chmod(dir, 0);
+    cr_assert_eq(stock_file_load(path, test_db(), &stock, err, sizeof(err)),
+        -1);
+    chmod(dir, 0700);
+    cr_assert_not_null(strstr(err, "stock.json"), "%s", err);
+    remove_dir(dir);
+}
+
 Test(stock_file, broken_files_are_refused)
 {
     use_dir("stock-broken");
@@ -110,5 +126,16 @@ Test(stock_file, bad_values_are_refused)
     expect_error("{\"version\": 1, \"categories\": [\"A\"], \"entries\": "
         "[{\"category\": \"A\", \"kind\": \"thing\", \"quantity\": 1}]}",
         "kind");
+    remove_dir(dir);
+}
+
+Test(stock_file, numbers_must_be_exact)
+{
+    use_dir("stock-numbers");
+    expect_error("{\"version\": 1.7, \"categories\": [], \"entries\": []}",
+        "version");
+    expect_error("{\"version\": 1, \"categories\": [\"A\"], \"entries\": "
+        "[{\"category\": \"A\", \"kind\": \"other\", \"name\": \"Bell\", "
+        "\"quantity\": 1e12}]}", "999");
     remove_dir(dir);
 }

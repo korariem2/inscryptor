@@ -155,7 +155,8 @@ static void items_key(struct events_ui *ui, const struct events_context *ctx,
 
     if (key < '1' || choice >= ui->offer_count)
         return;
-    to_menu(ui, event_items_take(ctx->run, ui->offer[choice]).message);
+    to_menu(ui, event_items_take(ctx->run, ctx->stock,
+        ui->offer[choice]).message);
 }
 
 void events_ui_key(struct events_ui *ui, const struct events_context *ctx,

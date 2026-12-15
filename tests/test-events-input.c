@@ -89,6 +89,26 @@ Test(events_input, campfire_flow, .init = setup_events)
     }
 }
 
+Test(events_input, a_burnt_card_ends_the_campfire, .init = setup_events)
+{
+    int burnt = 0;
+
+    for (unsigned int seed = 1; seed <= 20 && !burnt; seed++) {
+        run_new(&run, &starter);
+        rng_seed(&rng, seed);
+        press("2");
+        pick(1);
+        press("hh");
+        burnt = ui.visit.destroyed;
+        if (!burnt)
+            key(UI_KEY_ENTER);
+    }
+    cr_assert(burnt, "no seed burnt the card");
+    cr_assert_eq(ui.mode, EVENTS_MODE_MENU);
+    cr_assert_eq(run.deck_count, 3);
+    cr_assert_not_null(strstr(ui.status, "destroyed"), "%s", ui.status);
+}
+
 Test(events_input, items_flow, .init = setup_events)
 {
     press("3");

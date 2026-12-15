@@ -5,6 +5,7 @@
 ** loading the stock (saves/stock.json)
 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -21,12 +22,16 @@ static const char *text_of(const cJSON *object, const char *key)
     return cJSON_IsString(value) ? value->valuestring : NULL;
 }
 
-/* The whole-number quantity of an entry, or -1 if there is none. */
+/*
+** The whole-number quantity of an entry, or -1 if there is none or it is
+** outside 0-999 (checked before the cast, which needs an int's range).
+*/
 static int quantity_of(const cJSON *entry)
 {
     const cJSON *value = cJSON_GetObjectItemCaseSensitive(entry, "quantity");
 
-    if (!cJSON_IsNumber(value)
+    if (!cJSON_IsNumber(value) || value->valuedouble < 0
+        || value->valuedouble > STOCK_QUANTITY_MAX
         || value->valuedouble != (int)value->valuedouble)
         return -1;
     return (int)value->valuedouble;
@@ -127,7 +132,7 @@ static int read_stock(const cJSON *root, const struct card_db *db,
     struct move_result result;
     int at;
 
-    if (!cJSON_IsNumber(version) || version->valueint != STOCK_VERSION) {
+    if (!cJSON_IsNumber(version) || version->valuedouble != STOCK_VERSION) {
         snprintf(err, PROBLEM_SIZE, "unsupported version (expected %d)",
             STOCK_VERSION);
         return -1;
@@ -143,6 +148,17 @@ static int read_stock(const cJSON *root, const struct card_db *db,
     return at == 0 ? 0 : -1;
 }
 
+/* 1 if the file can be read, 0 if it is missing, -1 (message) else. */
+static int file_state(const char *path, char *err, size_t err_size)
+{
+    if (access(path, F_OK) != 0 && errno == ENOENT)
+        return 0;
+    if (access(path, R_OK) == 0)
+        return 1;
+    snprintf(err, err_size, "Cannot read %s: %s", path, strerror(errno));
+    return -1;
+}
+
 int stock_file_load(const char *path, const struct card_db *db,
     struct stock *stock, char *err, size_t err_size)
 {
@@ -151,8 +167,9 @@ int stock_file_load(const char *path, const struct card_db *db,
     int status;
 
     stock_init(stock);
-    if (access(path, F_OK) != 0)
-        return 0;
+    status = file_state(path, err, err_size);
+    if (status <= 0)
+        return status;
     root = json_file_load(path, err, err_size);
     if (root == NULL)
         return -1;

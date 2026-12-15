@@ -107,6 +107,13 @@ static void start_change(struct stock_ui *ui, const struct stock_context *ctx,
     }
 }
 
+/* The keys that change the stock (k, a, +, -, x, r). */
+static int is_change_key(int key)
+{
+    return key == 'k' || key == 'a' || key == '+' || key == '-'
+        || key == 'x' || key == 'r';
+}
+
 void stock_list_key(struct stock_ui *ui, const struct stock_context *ctx,
     int key)
 {
@@ -117,7 +124,7 @@ void stock_list_key(struct stock_ui *ui, const struct stock_context *ctx,
         ui->cursor--;
     if (key == UI_KEY_DOWN && ui->cursor + 1 < count)
         ui->cursor++;
-    if (strchr("ka+-xr", key) == NULL || key == '\0')
+    if (!is_change_key(key))
         return;
     if (ctx->battle_in_progress) {
         stock_ui_to_list(ui, "The stock changes between battles only: "

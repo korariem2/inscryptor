@@ -130,10 +130,30 @@ Test(events, items_offer_only_what_is_available, .init = setup_events)
 
 Test(events, taking_an_item, .init = setup_events)
 {
-    assert_done(event_items_take(&run, ITEM_HOURGLASS));
+    assert_done(event_items_take(&run, &stock, ITEM_HOURGLASS));
     cr_assert_eq(run.item_count, 3);
     cr_assert_eq(run.items[2], ITEM_HOURGLASS);
-    assert_refused(event_items_take(&run, ITEM_PLIERS), "3 items");
+    assert_refused(event_items_take(&run, &stock, ITEM_PLIERS), "3 items");
+}
+
+Test(events, an_item_needs_a_copy_in_stock, .init = setup_events)
+{
+    stock_add_category(&stock, "Items");
+    stock_add_item(&stock, 0, ITEM_PLIERS, 1);
+    assert_refused(event_items_take(&run, &stock, ITEM_PLIERS), "stock");
+    assert_refused(event_items_take(&run, &stock, ITEM_HOURGLASS), "stock");
+    cr_assert_eq(run.item_count, 2);
+}
+
+Test(events, duplicate_with_teeth_at_the_top, .init = setup_events)
+{
+    struct card stoat = test_card("stoat");
+
+    stock_add_category(&stock, "Cards");
+    stock_add_card(&stock, 0, &stoat, 1);
+    run.teeth = TEETH_MAX;
+    assert_refused(event_duplicate(&run, &stock, 0), "teeth");
+    cr_assert_eq(run.teeth, TEETH_MAX);
 }
 
 Test(events, duplicate_with_a_copy_available, .init = setup_events)

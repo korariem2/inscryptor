@@ -80,6 +80,9 @@ int app_begin_battle(struct app *app);
 int app_start_battle(struct app *app, unsigned int seed);
 /* Replaces the run with a new one from the starter deck; no battle. */
 void app_new_run(struct app *app);
+/* start, plus a warning if the run uses more than the stock holds. */
+void app_new_run_note(struct app *app, const char *start, char *out,
+    size_t size);
 /*
 ** Handles one key: tabs, quit, Settings, or the open tab. Then records a
 ** finished battle in the run (once), carries out inventory requests and

@@ -73,6 +73,24 @@ Test(stock, entries_of_each_kind, .init = setup_stock)
     cr_assert_eq(stock.entries[2].kind, STOCK_OTHER);
 }
 
+Test(stock, the_first_entry_of_a_kind_says_caps_are_on, .init = setup_stock)
+{
+    struct card stoat = test_card("stoat");
+    struct card wolf = test_card("wolf");
+
+    stock_add_category(&stock, "Cards");
+    cr_assert_not_null(strstr(stock_add_other(&stock, 0, "Bell", 1).message,
+        "Bell"));
+    cr_assert_null(strstr(stock_add_other(&stock, 0, "Mat", 1).message,
+        "capped"));
+    cr_assert_not_null(strstr(stock_add_card(&stock, 0, &stoat, 1).message,
+        "capped"));
+    cr_assert_null(strstr(stock_add_card(&stock, 0, &wolf, 1).message,
+        "capped"));
+    cr_assert_not_null(strstr(stock_add_item(&stock, 0, ITEM_PLIERS,
+        1).message, "capped"));
+}
+
 Test(stock, entry_refusals, .init = setup_stock)
 {
     struct card stoat = test_card("stoat");

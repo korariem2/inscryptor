@@ -29,11 +29,35 @@ static int quantity_ok(int quantity, struct move_result *result)
     return 0;
 }
 
+static int has_kind(const struct stock *stock, enum stock_kind kind)
+{
+    for (size_t i = 0; i < stock->entry_count; i++) {
+        if (stock->entries[i].kind == kind)
+            return 1;
+    }
+    return 0;
+}
+
+/* The done message; the first card or item entry turns the caps on. */
+static struct move_result added(const struct stock_entry *entry,
+    int caps_on)
+{
+    static const char *const CAPPED[] = {"Cards", "Items", ""};
+
+    if (entry->kind == STOCK_OTHER || !caps_on)
+        return move_result_make(MOVE_DONE, "%s x%d added to %s.",
+            entry->name, entry->quantity, entry->category);
+    return move_result_make(MOVE_DONE, "%s x%d added. %s are now capped: "
+        "one without an entry has 0 available.", entry->name,
+        entry->quantity, CAPPED[entry->kind]);
+}
+
 /* Checks then appends entry (category, quantity and kind data filled). */
 static struct move_result add_entry(struct stock *stock, size_t category,
     struct stock_entry *entry)
 {
     struct move_result result;
+    int caps_on;
 
     if (category >= stock->category_count)
         return move_result_make(MOVE_ERROR, "No category there.");
@@ -47,11 +71,11 @@ static struct move_result add_entry(struct stock *stock, size_t category,
             return move_result_make(MOVE_ERROR, "%s is already in the "
                 "stock.", entry->name);
     }
+    caps_on = !has_kind(stock, entry->kind);
     strcpy(entry->category, stock->categories[category]);
     stock->entries[stock->entry_count] = *entry;
     stock->entry_count++;
-    return move_result_make(MOVE_DONE, "%s x%d added to %s.", entry->name,
-        entry->quantity, entry->category);
+    return added(entry, caps_on);
 }
 
 struct move_result stock_add_card(struct stock *stock, size_t category,

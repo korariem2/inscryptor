@@ -48,7 +48,9 @@ struct move_result event_campfire(struct run *run,
 */
 size_t event_items_offer(const struct stock *stock, const struct run *run,
     struct rng *rng, enum item *offer);
-struct move_result event_items_take(struct run *run, enum item item);
+/* Refused without a copy available in the stock, or at 3 items held. */
+struct move_result event_items_take(struct run *run, const struct stock *stock,
+    enum item item);
 /* A copy of the deck card at index, or 3 teeth if none is available. */
 struct move_result event_duplicate(struct run *run, const struct stock *stock,
     size_t index);
