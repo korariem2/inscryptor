@@ -23,6 +23,10 @@
     #define HAND_Y 46
     #define STATUS_LINE 61
     #define HELP_LINE 62
+    #define LIST_Y 2
+    #define LIST_ROWS 57
+    #define PANEL_COL 108
+    #define BASE_COL (PANEL_COL + CARD_RENDER_WIDTH + 1)
 
 /*
 ** Runs the terminal UI until the host quits. Returns 0, or -1 when
@@ -37,5 +41,15 @@ void draw_board(const struct app *app);
 void draw_side_panel(const struct app *app);
 void draw_bars(const struct app *app);
 void draw_settings(const struct app *app);
+void draw_deck(const struct app *app);
+void draw_inventory(const struct app *app);
+/* One line about a card: name, cost, ATK/HP, sigils. */
+void format_card_line(const struct card *card, char *out, size_t size);
+/* Draws the run's deck as a list from row y, rows rows high. */
+void draw_deck_list(const struct app *app, int y, int rows, int cursor);
+/* Prompt of the open tab (empty if none) into out. */
+void prompt_text(const struct app *app, char *out, size_t size);
+/* The text being typed, with a cursor mark ("Stoat_"). */
+const char *entry_text(const struct text_entry *entry);
 
 #endif /* !VIEWS_H_ */

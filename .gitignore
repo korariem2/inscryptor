@@ -16,3 +16,6 @@ saves/
 # Personal Claude Code settings
 .claude/settings.local.json
 *.d
+
+# Test scratch folders
+tests/tmp-*/

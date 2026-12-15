@@ -20,14 +20,14 @@ static int wrapped_height(const char *line)
     return (len + LOG_WIDTH - 1) / LOG_WIDTH;
 }
 
-static void draw_log(const struct battle *b)
+static void draw_log(const struct battle *b, unsigned int seed)
 {
     int bottom = STATUS_LINE - 1;
     int height;
     const char *line;
 
     attron(A_BOLD);
-    mvaddstr(QUEUE_Y, LOG_COL, "BATTLE LOG");
+    mvprintw(QUEUE_Y, LOG_COL, "BATTLE LOG (seed %u)", seed);
     attroff(A_BOLD);
     for (size_t i = b->log.count; i > 0; i--) {
         line = b->log.lines[i - 1];
@@ -44,7 +44,7 @@ static void draw_log(const struct battle *b)
 static void draw_catalog(const struct app *app)
 {
     const struct card_db *db = app->db;
-    size_t cursor = app->ui.catalog_cursor;
+    size_t cursor = app->battle_ui.catalog_cursor;
     size_t first = cursor < CATALOG_ROWS ? 0 : cursor - CATALOG_ROWS + 1;
     const struct card *card;
 
@@ -67,11 +67,11 @@ static void draw_catalog(const struct app *app)
 
 void draw_side_panel(const struct app *app)
 {
-    enum ui_mode mode = app->ui.mode;
+    enum ui_mode mode = app->battle_ui.mode;
 
     if (mode == MODE_HOST_CARD || mode == MODE_HOST_ROW
         || mode == MODE_HOST_LANE)
         draw_catalog(app);
     else
-        draw_log(&app->battle);
+        draw_log(&app->battle, app->seed);
 }

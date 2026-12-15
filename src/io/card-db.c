@@ -10,10 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "cJSON.h"
+#include "card-check.h"
+#include "card-json.h"
 #include "json-file.h"
 #include "card-db.h"
-
-#define STAT_MAX 99
 
 struct load_ctx {
     char *err;
@@ -31,7 +31,8 @@ static int fail(struct load_ctx *ctx, const char *fmt, ...)
         return -1;
     if (ctx->index >= 0)
         len = snprintf(ctx->err, ctx->err_size, "card #%d (%s): ",
-            ctx->index + 1, ctx->id != NULL ? ctx->id : "no id");
+            ctx->index + 1, ctx->id != NULL && ctx->id[0] != '\0' ?
+            ctx->id : "no id");
     if (len < 0 || (size_t)len >= ctx->err_size)
         return -1;
     va_start(args, fmt);
@@ -40,148 +41,27 @@ static int fail(struct load_ctx *ctx, const char *fmt, ...)
     return -1;
 }
 
-static int is_printable(const char *text)
-{
-    for (; *text != '\0'; text++) {
-        if (*text < 0x20 || *text > 0x7E)
-            return 0;
-    }
-    return 1;
-}
-
-static int get_string(const cJSON *item, const char *key, char *out,
-    size_t size, struct load_ctx *ctx)
-{
-    const cJSON *field = cJSON_GetObjectItemCaseSensitive(item, key);
-
-    if (!cJSON_IsString(field) || field->valuestring[0] == '\0')
-        return fail(ctx, "missing or invalid field \"%s\" (text expected)",
-            key);
-    if (strlen(field->valuestring) >= size)
-        return fail(ctx, "%s is longer than %zu characters", key, size - 1);
-    if (!is_printable(field->valuestring))
-        return fail(ctx, "%s must use printable ASCII characters only", key);
-    strcpy(out, field->valuestring);
-    return 0;
-}
-
-static int get_int(const cJSON *item, const char *key, int *out,
-    struct load_ctx *ctx)
-{
-    const cJSON *field = cJSON_GetObjectItemCaseSensitive(item, key);
-
-    if (!cJSON_IsNumber(field) || field->valuedouble != (double)field->valueint)
-        return fail(ctx, "missing or invalid field \"%s\" (integer expected)",
-            key);
-    *out = field->valueint;
-    return 0;
-}
-
-static int get_cost_type(const cJSON *item, struct card *card,
-    struct load_ctx *ctx)
-{
-    char type[16];
-
-    if (get_string(item, "cost_type", type, sizeof(type), ctx) != 0)
-        return -1;
-    if (strcmp(type, "free") == 0)
-        card->cost_type = COST_FREE;
-    else if (strcmp(type, "blood") == 0)
-        card->cost_type = COST_BLOOD;
-    else if (strcmp(type, "bones") == 0)
-        card->cost_type = COST_BONES;
-    else
-        return fail(ctx, "unknown cost type \"%s\" (expected free, blood "
-            "or bones)", type);
-    return 0;
-}
-
-static int get_sigils(const cJSON *item, struct card *card,
-    struct load_ctx *ctx)
-{
-    const cJSON *list = cJSON_GetObjectItemCaseSensitive(item, "sigils");
-    const cJSON *entry;
-    unsigned int sigil;
-
-    if (!cJSON_IsArray(list))
-        return fail(ctx, "missing or invalid field \"sigils\" (list "
-            "expected)");
-    card->sigils = 0;
-    cJSON_ArrayForEach(entry, list) {
-        if (!cJSON_IsString(entry))
-            return fail(ctx, "every sigil must be a name");
-        sigil = sigil_from_name(entry->valuestring);
-        if (sigil == 0)
-            return fail(ctx, "unknown sigil \"%s\"", entry->valuestring);
-        card->sigils |= sigil;
-    }
-    return 0;
-}
-
-static int get_evolution(const cJSON *item, struct card *card,
-    struct load_ctx *ctx)
-{
-    const cJSON *field = cJSON_GetObjectItemCaseSensitive(item,
-        "evolves_into");
-
-    card->evolves_into[0] = '\0';
-    if (field == NULL || cJSON_IsNull(field))
-        return 0;
-    return get_string(item, "evolves_into", card->evolves_into,
-        CARD_ID_SIZE, ctx);
-}
-
-static int check_ranges(const struct card *card, struct load_ctx *ctx)
-{
-    int min_cost = card->cost_type == COST_FREE ? 0 : 1;
-    int max_cost = card->cost_type == COST_FREE ? 0 : STAT_MAX;
-
-    if (card->attack < 0 || card->attack > STAT_MAX)
-        return fail(ctx, "attack must be between 0 and %d", STAT_MAX);
-    if (card->health < 1 || card->health > STAT_MAX)
-        return fail(ctx, "health must be between 1 and %d", STAT_MAX);
-    if (card->cost < min_cost || card->cost > max_cost)
-        return fail(ctx, "cost must be between %d and %d for this cost "
-            "type", min_cost, max_cost);
-    return 0;
-}
-
 static int parse_card(const cJSON *item, struct card *card,
     struct load_ctx *ctx)
 {
-    memset(card, 0, sizeof(*card));
-    if (get_string(item, "id", card->id, CARD_ID_SIZE, ctx) != 0)
-        return -1;
+    char message[256];
+
     ctx->id = card->id;
-    if (get_string(item, "name", card->name, CARD_NAME_SIZE, ctx) != 0
-        || get_cost_type(item, card, ctx) != 0
-        || get_int(item, "cost", &card->cost, ctx) != 0
-        || get_int(item, "attack", &card->attack, ctx) != 0
-        || get_int(item, "health", &card->health, ctx) != 0
-        || get_sigils(item, card, ctx) != 0
-        || get_evolution(item, card, ctx) != 0)
-        return -1;
-    return check_ranges(card, ctx);
+    if (card_from_json(item, card, message, sizeof(message)) != 0)
+        return fail(ctx, "%s", message);
+    return 0;
 }
 
 /* Fledgling and evolves_into go together, towards another known card. */
 static int check_evolution(const struct card_db *db, const struct card *card,
     struct load_ctx *ctx)
 {
-    int fledgling = (card->sigils & SIGIL_FLEDGLING) != 0;
-    int evolves = card->evolves_into[0] != '\0';
+    char message[256];
 
-    if (fledgling && !evolves)
-        return fail(ctx, "has Fledgling but no \"evolves_into\"");
-    if (evolves && !fledgling)
+    if (card->evolves_into[0] != '\0' && !(card->sigils & SIGIL_FLEDGLING))
         return fail(ctx, "has \"evolves_into\" but not the Fledgling sigil");
-    if (!evolves)
-        return 0;
-    if (strcmp(card->evolves_into, card->id) == 0)
-        return fail(ctx, "cannot evolve into itself");
-    if (card_db_find(db, card->evolves_into) == NULL)
-        return fail(ctx, "evolves into unknown card \"%s\"",
-            card->evolves_into);
+    if (card_check_evolution(card, db, message, sizeof(message)) != 0)
+        return fail(ctx, "%s", message);
     return 0;
 }
 
@@ -217,7 +97,6 @@ static int parse_cards(const cJSON *root, struct card_db *db,
         return fail(ctx, "out of memory");
     ctx->index = 0;
     cJSON_ArrayForEach(item, list) {
-        ctx->id = NULL;
         if (parse_card(item, &db->cards[ctx->index], ctx) != 0)
             return -1;
         ctx->index++;
