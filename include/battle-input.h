@@ -19,12 +19,8 @@ enum ui_key {
     UI_KEY_DOWN,
     UI_KEY_ENTER,
     UI_KEY_ESC,
-    UI_KEY_TAB
-};
-
-enum ui_tab {
-    TAB_BATTLE,
-    TAB_SETTINGS
+    UI_KEY_TAB,
+    UI_KEY_BACKSPACE
 };
 
 enum ui_mode {
@@ -38,7 +34,6 @@ enum ui_mode {
     MODE_HOST_ROW,
     MODE_HOST_LANE,
     MODE_WARNING,
-    MODE_QUIT,
     MODE_COUNT
 };
 
@@ -64,14 +59,12 @@ struct ui_move {
 };
 
 struct battle_ui {
-    enum ui_tab tab;
     enum ui_mode mode;
     size_t hand_cursor;
     size_t catalog_cursor;
     struct ui_move move;
     char status[MOVE_MESSAGE_SIZE];
     char warning[MOVE_MESSAGE_SIZE];
-    int quit;
     int new_battle;
 };
 

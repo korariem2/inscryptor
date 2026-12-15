@@ -21,5 +21,7 @@
 ** if card or buf is NULL or size is below CARD_RENDER_SIZE.
 */
 int card_render(const struct card *card, char *buf, size_t size);
+/* "[1 BLD]", "[3 BNS]" or "[FREE]" into tag; returns its length. */
+int card_cost_tag(const struct card *card, char *tag, size_t size);
 
 #endif /* !CARD_RENDER_H_ */

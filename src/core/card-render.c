@@ -8,11 +8,11 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "card-check.h"
 #include "card-render.h"
 
 #define LINE_SIZE 64
 #define TEXT_WIDTH 21
-#define STAT_MAX 99
 
 static const char BORDER[] = "+-----------------------+";
 static const char EMPTY[] = "|                       |";
@@ -28,7 +28,7 @@ static int is_renderable(const struct card *card)
     return card->cost >= 0 && card->cost <= STAT_MAX;
 }
 
-static int cost_tag(const struct card *card, char *tag, size_t size)
+int card_cost_tag(const struct card *card, char *tag, size_t size)
 {
     if (card->cost_type == COST_FREE)
         return snprintf(tag, size, "[FREE]");
@@ -54,7 +54,7 @@ static void header_line(const struct card *card, char *line)
 {
     char tag[16];
     char name[CARD_NAME_SIZE];
-    int tag_len = cost_tag(card, tag, sizeof(tag));
+    int tag_len = card_cost_tag(card, tag, sizeof(tag));
 
     fit_name(card->name, (size_t)(TEXT_WIDTH - tag_len), name);
     snprintf(line, LINE_SIZE, "| %-*s%s|", 22 - tag_len, name, tag);

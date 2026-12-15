@@ -140,10 +140,7 @@ Test(input, warnings_off_applies_without_a_popup)
     struct battle b;
 
     ready(&ui, &b);
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
-    press(&ui, &b, "w");
-    cr_assert_eq(b.warnings_on, 0);
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
+    b.warnings_on = 0;
     battle_ui_key(&ui, &b, UI_KEY_RIGHT);
     press(&ui, &b, "p1");
     battle_ui_key(&ui, &b, UI_KEY_ENTER);
@@ -265,41 +262,6 @@ Test(input, playing_with_an_empty_hand)
     cr_assert_str_eq(ui.status, "The hand is empty.");
 }
 
-Test(input, settings_tab_toggles_warnings)
-{
-    struct battle_ui ui;
-    struct battle b;
-
-    ready(&ui, &b);
-    press(&ui, &b, "w");
-    cr_assert_eq(b.warnings_on, 1);
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
-    cr_assert_eq(ui.tab, TAB_SETTINGS);
-    press(&ui, &b, "ww");
-    cr_assert_eq(b.warnings_on, 1);
-    press(&ui, &b, "w");
-    cr_assert_eq(b.warnings_on, 0);
-    press(&ui, &b, "b");
-    cr_assert_eq(b.phase, PHASE_PLAYER_TURN);
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
-    cr_assert_eq(ui.tab, TAB_BATTLE);
-}
-
-Test(input, quit_asks_for_confirmation)
-{
-    struct battle_ui ui;
-    struct battle b;
-
-    ready(&ui, &b);
-    press(&ui, &b, "q");
-    cr_assert_eq(ui.mode, MODE_QUIT);
-    press(&ui, &b, "n");
-    cr_assert_eq(ui.quit, 0);
-    cr_assert_eq(ui.mode, MODE_NORMAL);
-    press(&ui, &b, "qy");
-    cr_assert_eq(ui.quit, 1);
-}
-
 Test(input, new_battle_only_once_it_is_over)
 {
     struct battle_ui ui;
@@ -365,20 +327,7 @@ Test(input, escape_and_tab_cancel_the_warning)
     cr_assert_eq(ui.mode, MODE_WARNING);
     battle_ui_key(&ui, &b, UI_KEY_TAB);
     cr_assert_eq(ui.mode, MODE_NORMAL);
-    cr_assert_eq(ui.tab, TAB_BATTLE);
     cr_assert_not(b.player_row[0].present);
-}
-
-Test(input, tab_is_ignored_inside_a_prompt)
-{
-    struct battle_ui ui;
-    struct battle b;
-
-    ready(&ui, &b);
-    press(&ui, &b, "p");
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
-    cr_assert_eq(ui.tab, TAB_BATTLE);
-    cr_assert_eq(ui.mode, MODE_PLAY_LANE);
 }
 
 Test(input, ending_the_host_turn_out_of_turn_is_an_error)
@@ -391,17 +340,6 @@ Test(input, ending_the_host_turn_out_of_turn_is_an_error)
     cr_assert_eq(b.phase, PHASE_PLAYER_TURN);
     cr_assert_neq(ui.status[0], '\0');
     cr_assert_eq(ui.mode, MODE_NORMAL);
-}
-
-Test(input, quit_from_the_settings_tab)
-{
-    struct battle_ui ui;
-    struct battle b;
-
-    ready(&ui, &b);
-    battle_ui_key(&ui, &b, UI_KEY_TAB);
-    press(&ui, &b, "qy");
-    cr_assert_eq(ui.quit, 1);
 }
 
 Test(input, item_key_without_items_is_refused_at_once)

@@ -121,8 +121,6 @@ static void action_key(struct battle_ui *ui, struct battle *b, int key)
         start_move(ui, ACTION_ITEM, MODE_ITEM);
     if (key == 'h')
         start_move(ui, ACTION_HOST_PLACE, MODE_HOST_CARD);
-    if (key == 'q')
-        ui->mode = MODE_QUIT;
     if (key == 'e')
         end_host_turn(ui, b);
     if (key == 'b') {
@@ -231,15 +229,6 @@ static void warning_key(struct battle_ui *ui, struct battle *b, int key)
         to_normal(ui, "Move cancelled.");
 }
 
-static void quit_key(struct battle_ui *ui, struct battle *b, int key)
-{
-    (void)b;
-    if (key == 'y')
-        ui->quit = 1;
-    else
-        to_normal(ui, "");
-}
-
 static const key_handler_t HANDLERS[MODE_COUNT] = {
     [MODE_NORMAL] = normal_key,
     [MODE_DRAW] = draw_key,
@@ -250,35 +239,12 @@ static const key_handler_t HANDLERS[MODE_COUNT] = {
     [MODE_HOST_CARD] = host_card_key,
     [MODE_HOST_ROW] = host_row_key,
     [MODE_HOST_LANE] = host_lane_key,
-    [MODE_WARNING] = warning_key,
-    [MODE_QUIT] = quit_key
+    [MODE_WARNING] = warning_key
 };
-
-static void settings_key(struct battle_ui *ui, struct battle *b, int key)
-{
-    if (key == 'w') {
-        b->warnings_on = !b->warnings_on;
-        to_normal(ui, b->warnings_on ? "Rule warnings: on." :
-            "Rule warnings: off.");
-    }
-    if (key == 'q')
-        ui->mode = MODE_QUIT;
-}
 
 void battle_ui_key(struct battle_ui *ui, struct battle *b, int key)
 {
-    if (ui->mode == MODE_QUIT) {
-        quit_key(ui, b, key);
-        return;
-    }
-    if (key == UI_KEY_TAB && ui->mode == MODE_NORMAL) {
-        ui->tab = ui->tab == TAB_BATTLE ? TAB_SETTINGS : TAB_BATTLE;
-        ui->status[0] = '\0';
-        return;
-    }
-    if (ui->tab == TAB_SETTINGS)
-        settings_key(ui, b, key);
-    else if (key == UI_KEY_ESC && ui->mode != MODE_NORMAL)
+    if (key == UI_KEY_ESC && ui->mode != MODE_NORMAL)
         to_normal(ui, "Cancelled.");
     else
         HANDLERS[ui->mode](ui, b, key);
