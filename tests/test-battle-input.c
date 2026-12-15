@@ -262,19 +262,57 @@ Test(input, playing_with_an_empty_hand)
     cr_assert_str_eq(ui.status, "The hand is empty.");
 }
 
-Test(input, new_battle_only_once_it_is_over)
+/* Hides the cards whose index is below *context. */
+static int hide_below(const void *context, size_t index)
 {
+    return index < *(const size_t *)context;
+}
+
+Test(input, host_catalog_skips_hidden_cards)
+{
+    static const size_t first_shown = 2;
     struct battle_ui ui;
     struct battle b;
 
     ready(&ui, &b);
-    press(&ui, &b, "n");
-    cr_assert_eq(ui.new_battle, 0);
-    b.phase = PHASE_OVER;
-    press(&ui, &b, "b");
-    cr_assert_str_eq(ui.status, "The battle is over.");
-    press(&ui, &b, "n");
-    cr_assert_eq(ui.new_battle, 1);
+    ui.filter = (struct catalog_filter){hide_below, &first_shown};
+    press(&ui, &b, "h");
+    cr_assert_eq(ui.mode, MODE_HOST_CARD);
+    cr_assert_eq(ui.catalog_cursor, 2);
+    battle_ui_key(&ui, &b, UI_KEY_UP);
+    cr_assert_eq(ui.catalog_cursor, 2);
+    battle_ui_key(&ui, &b, UI_KEY_DOWN);
+    cr_assert_eq(ui.catalog_cursor, 3);
+    battle_ui_key(&ui, &b, UI_KEY_ENTER);
+    cr_assert_eq(ui.move.catalog_index, 3);
+}
+
+Test(input, host_catalog_with_every_card_hidden)
+{
+    static const size_t first_shown = 99;
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    ui.filter = (struct catalog_filter){hide_below, &first_shown};
+    press(&ui, &b, "h");
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_not_null(strstr(ui.status, "No card"), "%s", ui.status);
+}
+
+Test(input, a_hidden_host_card_is_refused)
+{
+    static size_t first_shown = 0;
+    struct battle_ui ui;
+    struct battle b;
+
+    ready(&ui, &b);
+    ui.filter = (struct catalog_filter){hide_below, &first_shown};
+    press(&ui, &b, "h");
+    first_shown = 1;
+    battle_ui_key(&ui, &b, UI_KEY_ENTER);
+    cr_assert_eq(ui.mode, MODE_NORMAL);
+    cr_assert_not_null(strstr(ui.status, "No copy"), "%s", ui.status);
 }
 
 Test(input, override_replays_the_bell)

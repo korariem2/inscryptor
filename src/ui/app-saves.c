@@ -9,6 +9,7 @@
 #include <string.h>
 #include "app.h"
 #include "run-file.h"
+#include "stock-file.h"
 
 static void say(struct app *app, const char *text)
 {
@@ -73,6 +74,7 @@ static void load_run(struct app *app, const char *name)
 {
     char path[SAVE_PATH_SIZE];
     char text[MOVE_MESSAGE_SIZE] = {0};
+    char over[STOCK_NAME_SIZE];
 
     if (save_path(app->save_dir, name, path, sizeof(path)) != 0
         || run_file_load(path, app->db, &app->run, text,
@@ -82,9 +84,40 @@ static void load_run(struct app *app, const char *name)
     }
     deck_ui_init(&app->deck_ui);
     app->battle_active = 0;
-    snprintf(text, sizeof(text), "Loaded \"%s\". Press n in the Battle tab "
-        "to start a battle.", name);
+    if (stock_overused(&app->stock, &app->run, over, sizeof(over)))
+        snprintf(text, sizeof(text), "Loaded \"%s\". Warning: it uses more "
+            "%s than the stock holds.", name, over);
+    else
+        snprintf(text, sizeof(text), "Loaded \"%s\". Press n in the Battle "
+            "tab to start a battle.", name);
     say(app, text);
+}
+
+/* Makes the folder holding path (the part before the last '/'). */
+static int make_parent_dir(const char *path, char *err, size_t err_size)
+{
+    char dir[SAVE_PATH_SIZE];
+    char *slash;
+
+    snprintf(dir, sizeof(dir), "%s", path);
+    slash = strrchr(dir, '/');
+    if (slash == NULL)
+        return 0;
+    *slash = '\0';
+    return save_dir_create(dir, err, err_size);
+}
+
+void app_save_stock(struct app *app)
+{
+    char err[MOVE_MESSAGE_SIZE] = {0};
+
+    app->stock_ui.changed = 0;
+    if (make_parent_dir(app->stock_path, err, sizeof(err)) == 0
+        && stock_file_save(app->stock_path, &app->stock, err,
+        sizeof(err)) == 0)
+        return;
+    snprintf(app->stock_ui.status, sizeof(app->stock_ui.status),
+        "The stock is NOT saved: %.100s", err);
 }
 
 void app_do_request(struct app *app)

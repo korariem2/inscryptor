@@ -50,6 +50,16 @@ struct stock_ui {
 };
 
 void stock_ui_init(struct stock_ui *ui);
+/* Inside the tab (src/ui/stock-input.c, used by src/ui/stock-prompts.c). */
+void stock_ui_to_list(struct stock_ui *ui, const char *status);
+/* Back to the list with the result; marks the stock changed if done. */
+void stock_ui_show(struct stock_ui *ui, struct move_result result);
+/* The selected row; 0 if there is none. */
+int stock_ui_row(const struct stock_ui *ui, const struct stock *stock,
+    struct stock_row *row);
+/* Keys of the list itself (moves, then the change keys). */
+void stock_list_key(struct stock_ui *ui, const struct stock_context *ctx,
+    int key);
 /* Handles one key; sets changed when the stock was modified (to save). */
 void stock_ui_key(struct stock_ui *ui, const struct stock_context *ctx,
     int key);

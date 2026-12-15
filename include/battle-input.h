@@ -35,11 +35,20 @@ struct catalog_filter {
 /* 1 if the card at index is hidden. */
 int catalog_hidden(const struct catalog_filter *filter, size_t index);
 /*
-** First shown card from index in direction step (+1 or -1), count cards
-** in all; returns count if there is none.
+** First shown card from index (included) in direction step (+1 or -1),
+** count cards in all; returns count if there is none.
 */
 size_t catalog_next(const struct catalog_filter *filter, size_t count,
     size_t index, int step);
+/* Up/Down move the cursor to the previous or next shown card. */
+void catalog_key(const struct catalog_filter *filter, size_t count,
+    size_t *cursor, int key);
+/*
+** Moves the cursor off a hidden card (forward first). Returns 1, or 0 if
+** every card is hidden.
+*/
+int catalog_settle(const struct catalog_filter *filter, size_t count,
+    size_t *cursor);
 
 enum ui_mode {
     MODE_NORMAL,
@@ -84,7 +93,6 @@ struct battle_ui {
     char status[MOVE_MESSAGE_SIZE];
     char warning[MOVE_MESSAGE_SIZE];
     struct catalog_filter filter;
-    int new_battle;
 };
 
 void battle_ui_init(struct battle_ui *ui);

@@ -93,6 +93,12 @@ int stock_card_available(const struct stock *stock, const struct run *run,
 int stock_item_in_use(const struct run *run, enum item item);
 int stock_item_available(const struct stock *stock, const struct run *run,
     enum item item);
+/*
+** 1 if the run uses more copies of a card or item than the stock holds
+** (its name goes to name), else 0. Between battles.
+*/
+int stock_overused(const struct stock *stock, const struct run *run,
+    char *name, size_t size);
 /* In use for one entry (0 for "other" entries). */
 int stock_entry_in_use(const struct stock *stock, const struct run *run,
     const struct battle *b, size_t index);

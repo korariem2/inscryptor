@@ -44,6 +44,7 @@ struct app {
     int battle_active;
     int battle_recorded;
     unsigned int seed;
+    unsigned int next_seed;
     struct rng events_rng;
     enum app_tab tab;
     int quitting;
@@ -91,5 +92,7 @@ void app_follow_battle(struct app *app);
 void app_do_request(struct app *app);
 /* Sets the catalog filters and the Squirrels left from the stock. */
 void app_refresh_caps(struct app *app);
+/* Saves the stock to app->stock_path; a problem goes to the Stock tab. */
+void app_save_stock(struct app *app);
 
 #endif /* !APP_H_ */

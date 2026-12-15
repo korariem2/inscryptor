@@ -48,10 +48,19 @@ static void stock_key(struct app *app, int key)
     stock_ui_key(&app->stock_ui, &ctx, key);
 }
 
+/* Between battles, n starts one; an over battle still shows its keys. */
+static void battle_key(struct app *app, int key)
+{
+    if (!app_battle_in_progress(app) && key == 'n')
+        app_begin_battle(app);
+    else if (app->battle_active)
+        battle_ui_key(&app->battle_ui, &app->battle, key);
+}
+
 static void tab_key(struct app *app, int key)
 {
     if (app->tab == TAB_BATTLE)
-        battle_ui_key(&app->battle_ui, &app->battle, key);
+        battle_key(app, key);
     if (app->tab == TAB_DECK)
         deck_ui_key(&app->deck_ui, &app->run, app->db, key);
     if (app->tab == TAB_INVENTORY)
@@ -87,8 +96,11 @@ void app_key(struct app *app, int key)
         app->quitting = 0;
         return;
     }
+    app_refresh_caps(app);
     if (!global_key(app, key))
         tab_key(app, key);
     app_follow_battle(app);
     app_do_request(app);
+    if (app->stock_ui.changed)
+        app_save_stock(app);
 }

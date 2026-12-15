@@ -5,6 +5,7 @@
 ** availability: stock quantity minus copies in use
 */
 
+#include <stdio.h>
 #include <string.h>
 #include "stock.h"
 
@@ -101,5 +102,51 @@ int stock_entry_in_use(const struct stock *stock, const struct run *run,
         return stock_card_in_use(run, b, entry->card_id);
     if (entry->kind == STOCK_ITEM)
         return stock_item_in_use(run, entry->item);
+    return 0;
+}
+
+/* Copies of the card the stock holds (0 without an entry). */
+static int card_quantity(const struct stock *stock, const char *card_id)
+{
+    for (size_t i = 0; i < stock->entry_count; i++) {
+        if (stock->entries[i].kind == STOCK_CARD
+            && strcmp(stock->entries[i].card_id, card_id) == 0)
+            return stock->entries[i].quantity;
+    }
+    return 0;
+}
+
+static int item_quantity(const struct stock *stock, enum item item)
+{
+    for (size_t i = 0; i < stock->entry_count; i++) {
+        if (stock->entries[i].kind == STOCK_ITEM
+            && stock->entries[i].item == item)
+            return stock->entries[i].quantity;
+    }
+    return 0;
+}
+
+int stock_overused(const struct stock *stock, const struct run *run,
+    char *name, size_t size)
+{
+    const struct card *card;
+
+    for (size_t i = 0; has_kind(stock, STOCK_CARD) && i < run->deck_count;
+        i++) {
+        card = &run->deck[i];
+        if (stock_card_in_use(run, NULL, card->id)
+            > card_quantity(stock, card->id)) {
+            snprintf(name, size, "%s", card->name);
+            return 1;
+        }
+    }
+    for (size_t i = 0; has_kind(stock, STOCK_ITEM) && i < run->item_count;
+        i++) {
+        if (stock_item_in_use(run, run->items[i])
+            > item_quantity(stock, run->items[i])) {
+            snprintf(name, size, "%s", item_name(run->items[i]));
+            return 1;
+        }
+    }
     return 0;
 }

@@ -16,7 +16,7 @@ SRC_UI_LOGIC	=	src/ui/app.c src/ui/app-input.c src/ui/app-saves.c \
 			src/ui/battle-input.c \
 			src/ui/deck-input.c src/ui/inventory-input.c \
 			src/ui/text-entry.c src/ui/catalog.c src/ui/events-input.c \
-			src/ui/stock-input.c
+			src/ui/stock-input.c src/ui/stock-prompts.c
 SRC_LIB		=	$(wildcard src/core/*.c) $(wildcard src/io/*.c) \
 			$(SRC_UI_LOGIC)
 SRC_CURSES	=	$(filter-out $(SRC_UI_LOGIC), $(wildcard src/ui/*.c))

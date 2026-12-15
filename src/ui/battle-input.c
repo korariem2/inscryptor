@@ -107,6 +107,14 @@ static void end_host_turn(struct battle_ui *ui, struct battle *b)
     to_normal(ui, result.status == MOVE_ERROR ? result.message : "");
 }
 
+static void start_host_place(struct battle_ui *ui, const struct battle *b)
+{
+    if (catalog_settle(&ui->filter, b->db->count, &ui->catalog_cursor))
+        start_move(ui, ACTION_HOST_PLACE, MODE_HOST_CARD);
+    else
+        to_normal(ui, "No card has a copy available in the stock.");
+}
+
 static void action_key(struct battle_ui *ui, struct battle *b, int key)
 {
     if (key == 'd')
@@ -120,7 +128,7 @@ static void action_key(struct battle_ui *ui, struct battle *b, int key)
     else if (key == 'i')
         start_move(ui, ACTION_ITEM, MODE_ITEM);
     if (key == 'h')
-        start_move(ui, ACTION_HOST_PLACE, MODE_HOST_CARD);
+        start_host_place(ui, b);
     if (key == 'e')
         end_host_turn(ui, b);
     if (key == 'b') {
@@ -131,10 +139,6 @@ static void action_key(struct battle_ui *ui, struct battle *b, int key)
 
 static void normal_key(struct battle_ui *ui, struct battle *b, int key)
 {
-    if (b->phase == PHASE_OVER && key == 'n') {
-        ui->new_battle = 1;
-        return;
-    }
     if (!move_cursor(ui, b, key))
         action_key(ui, b, key);
 }
@@ -194,11 +198,11 @@ static void item_lane_key(struct battle_ui *ui, struct battle *b, int key)
 
 static void host_card_key(struct battle_ui *ui, struct battle *b, int key)
 {
-    if (key == UI_KEY_UP && ui->catalog_cursor > 0)
-        ui->catalog_cursor--;
-    if (key == UI_KEY_DOWN && ui->catalog_cursor + 1 < b->db->count)
-        ui->catalog_cursor++;
-    if (key == UI_KEY_ENTER && b->db->count > 0) {
+    catalog_key(&ui->filter, b->db->count, &ui->catalog_cursor, key);
+    if (key == UI_KEY_ENTER
+        && catalog_hidden(&ui->filter, ui->catalog_cursor))
+        to_normal(ui, "No copy of that card left in the stock.");
+    else if (key == UI_KEY_ENTER && b->db->count > 0) {
         ui->move.catalog_index = ui->catalog_cursor;
         ui->mode = MODE_HOST_ROW;
     }
