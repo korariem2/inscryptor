@@ -14,7 +14,6 @@
     #define ELDER_ATTACK_BONUS 1
     #define ELDER_HEALTH_BONUS 2
 
-    #define SQUIRREL_ID "squirrel"
     #define PLAYER_SIDE 1
     #define HOST_SIDE 0
 

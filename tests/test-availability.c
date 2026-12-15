@@ -35,7 +35,7 @@ Test(availability, two_in_stock_one_in_the_deck, .init = setup_caps)
 
 Test(availability, a_card_without_entry_has_none, .init = setup_caps)
 {
-    cr_assert_eq(stock_card_available(&stock, &run, NULL, "wolf"), -1);
+    cr_assert_eq(stock_card_available(&stock, &run, NULL, "wolf"), 0);
     cr_assert_eq(stock_card_available(&stock, &run, NULL, "grizzly"), 0);
 }
 

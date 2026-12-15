@@ -39,18 +39,20 @@ static void expect_error(const char *text, const char *word)
     cr_assert_not_null(strstr(err, "stock.json"), "%s", err);
 }
 
-static void setup_dir(void)
+/* Each test has its own folder: Criterion runs tests in parallel. */
+static void use_dir(const char *tag)
 {
-    fresh_dir("stock", dir, sizeof(dir));
+    fresh_dir(tag, dir, sizeof(dir));
     snprintf(path, sizeof(path), "%s/stock.json", dir);
 }
 
-Test(stock_file, save_then_load_is_identical, .init = setup_dir)
+Test(stock_file, save_then_load_is_identical)
 {
     struct stock saved;
     struct stock loaded;
     char err[256] = {0};
 
+    use_dir("stock-same");
     filled_stock(&saved);
     write_file(dir, "keep", "");
     cr_assert_eq(stock_file_save(path, &saved, err, sizeof(err)), 0, "%s",
@@ -66,11 +68,12 @@ Test(stock_file, save_then_load_is_identical, .init = setup_dir)
     remove_dir(dir);
 }
 
-Test(stock_file, missing_file_is_an_empty_stock, .init = setup_dir)
+Test(stock_file, missing_file_is_an_empty_stock)
 {
     struct stock stock;
     char err[256] = {0};
 
+    use_dir("stock-missing");
     filled_stock(&stock);
     cr_assert_eq(stock_file_load(path, test_db(), &stock, err, sizeof(err)),
         0, "%s", err);
@@ -78,8 +81,9 @@ Test(stock_file, missing_file_is_an_empty_stock, .init = setup_dir)
     cr_assert_eq(stock.category_count, 0);
 }
 
-Test(stock_file, broken_files_are_refused, .init = setup_dir)
+Test(stock_file, broken_files_are_refused)
 {
+    use_dir("stock-broken");
     expect_error("{ nope", "invalid JSON");
     expect_error("{\"version\": 2, \"categories\": [], \"entries\": []}",
         "version");
@@ -95,8 +99,9 @@ Test(stock_file, broken_files_are_refused, .init = setup_dir)
     remove_dir(dir);
 }
 
-Test(stock_file, bad_values_are_refused, .init = setup_dir)
+Test(stock_file, bad_values_are_refused)
 {
+    use_dir("stock-values");
     expect_error("{\"version\": 1, \"categories\": [\"A\"], \"entries\": "
         "[{\"category\": \"A\", \"kind\": \"other\", \"name\": \"Bell\", "
         "\"quantity\": 1000}]}", "999");

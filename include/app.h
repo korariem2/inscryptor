@@ -18,7 +18,6 @@
     #include "stock-input.h"
 
     #define CARDS_FILE "data/cards.json"
-    #define SQUIRREL_CARD_ID "squirrel"
 
 enum app_tab {
     TAB_BATTLE,

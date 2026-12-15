@@ -16,6 +16,7 @@
     #include "battle-log.h"
 
     #define LANE_COUNT 4
+    #define SQUIRREL_ID "squirrel"
     #define SCALE_LIMIT 5
     #define SIDE_DECK_SIZE 10
     #define OPENING_MAIN_CARDS 3
@@ -60,6 +61,10 @@ struct move_result {
     enum move_status status;
     char message[MOVE_MESSAGE_SIZE];
 };
+
+/* A result with a printf-style message (for edits outside battles). */
+struct move_result move_result_make(enum move_status status,
+    const char *fmt, ...);
 
 /*
 ** What a battle starts with. deck[0] is the top of the deck.

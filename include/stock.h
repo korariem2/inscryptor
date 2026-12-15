@@ -48,11 +48,16 @@ struct stock_row {
 };
 
 void stock_init(struct stock *stock);
+/* Index of the category with this name, or -1. */
+int stock_find_category(const struct stock *stock, const char *name);
+/* 1 if name has 1-31 printable characters, else 0 with result set. */
+int stock_name_check(const char *name, struct move_result *result);
 
 /*
-** Edits (src/core/stock.c). Each returns MOVE_DONE with a message for the
-** host, or MOVE_ERROR with the reason (nothing changed). Names are 1-31
-** printable characters; a card, an item or an "other" name appears once.
+** Edits (src/core/stock.c, src/core/stock-entry.c). Each returns
+** MOVE_DONE with a message for the host, or MOVE_ERROR with the reason
+** (nothing changed). Names are 1-31 printable characters; a card, an
+** item or an "other" name appears once.
 */
 struct move_result stock_add_category(struct stock *stock, const char *name);
 struct move_result stock_rename_category(struct stock *stock, size_t index,
