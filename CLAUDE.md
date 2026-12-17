@@ -114,8 +114,8 @@ Do not build or suggest these unless asked:
 - Language: C (C11), compiled with `gcc -Wall -Wextra -Werror`.
 - UI: ncurses (terminal UI).
 - Libraries allowed: libc, ncurses, Criterion (tests), cJSON (vendored in `lib/cjson/`, MIT license). Nothing else without asking.
-- Architecture: `src/core/` holds all game rules, with no ncurses and no file I/O; `src/ui/` holds ncurses code; `src/io/` handles JSON load and save. Tests target `src/core/`, `src/io/` and the UI state machine `src/ui/battle-input.c` (which never includes ncurses); the ncurses drawing code is checked by the demo.
-- Data: JSON files. `data/cards.json` = seed of base cards (committed, the host reviews it). `data/starter-deck.json` = the deck and items used by the Battle tab until Step 4 brings runs. Saves and stock go to `saves/` (git-ignored).
+- Architecture: `src/core/` holds all game rules, with no ncurses and no file I/O; `src/ui/` holds ncurses code; `src/io/` handles JSON load and save. Tests target `src/core/`, `src/io/` and the UI state machines listed in `SRC_UI_LOGIC` in the `Makefile` (they never include ncurses); the ncurses drawing code is checked by the demo.
+- Data: JSON files. `data/cards.json` = seed of base cards (committed, the host reviews it). `data/starter-deck.json` = the deck and items every new run starts with. Saves and stock go to `saves/` (git-ignored).
 - Randomness (fair hand, shuffles, campfire risk) goes through a seeded random generator so tests are reproducible.
 - Build: `make` produces `./inscryptor`. Also `make clean`, `make fclean`, `make re`.
 - Run: `./inscryptor` (Battle tab needs a terminal of at least 160 x 63 characters; smaller shows a message).
